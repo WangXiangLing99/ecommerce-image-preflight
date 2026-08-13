@@ -1,6 +1,19 @@
 let currentFiles = [];
 const filePaths = new WeakMap();
-const defaultCustomRules = { minWidth: 800, minHeight: 800, ratio: "any", ratioValue: "", maxSize: 5, formats: ["jpg", "jpeg", "png", "webp"] };
+const defaultCustomRules = {
+  minWidth: 800,
+  minHeight: 800,
+  maxWidth: 0,
+  maxHeight: 0,
+  ratio: "any",
+  ratioValue: "",
+  ratioTolerance: 6,
+  minSize: 0,
+  maxSize: 5,
+  formats: ["jpg", "jpeg", "png", "webp"],
+  namePrefix: "",
+  checkNaming: false,
+};
 let customRules = loadCustomRules();
 const fileInput = document.querySelector("#file-input");
 const dropzone = document.querySelector("#dropzone");
@@ -37,7 +50,7 @@ function parseRatio(value) {
 
 function getCheckConfig() {
   const targetRatio = customRules.ratio === "custom" ? parseRatio(customRules.ratioValue) : Number(customRules.ratio);
-  return { ...customRules, targetRatio: Number.isFinite(targetRatio) ? targetRatio : null, checkNaming: false };
+  return { ...customRules, targetRatio: Number.isFinite(targetRatio) ? targetRatio : null };
 }
 
 function isImage(file) { return file.type.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|avif|bmp)$/i.test(file.name); }
@@ -92,12 +105,17 @@ function classify(file, dimensions, duplicateNames) {
   const config = getCheckConfig();
 
   if (!width || !height) issues.push("浏览器无法读取图片尺寸");
-  else if (width < config.minWidth || height < config.minHeight) advice.push(`尺寸 ${width} × ${height} 未达到要求`);
-  if (config.targetRatio && width && Math.abs(ratio - config.targetRatio) > .06) advice.push("图片比例未达到要求");
+  else {
+    if ((config.minWidth && width < config.minWidth) || (config.minHeight && height < config.minHeight)) advice.push(`尺寸 ${width} × ${height} 小于最小要求`);
+    if ((config.maxWidth && width > config.maxWidth) || (config.maxHeight && height > config.maxHeight)) advice.push(`尺寸 ${width} × ${height} 超过最大限制`);
+  }
+  if (config.targetRatio && width && Math.abs(ratio - config.targetRatio) / config.targetRatio > config.ratioTolerance / 100) advice.push("图片比例未达到要求");
+  if (config.minSize && file.size < config.minSize * 1024) advice.push(`文件小于 ${config.minSize} KB`);
   if (config.maxSize && file.size > config.maxSize * 1024 * 1024) advice.push(`文件超过 ${config.maxSize} MB`);
   if (config.formats.length && !config.formats.includes(extension)) advice.push(`格式 ${extension.toUpperCase()} 不在允许范围内`);
   if (config.checkNaming && hasOddName) advice.push("文件名包含空格或特殊符号");
   if (config.checkNaming && duplicateNames.has(file.name.toLowerCase())) advice.push("存在同名文件");
+  if (config.namePrefix && !file.name.toLowerCase().startsWith(config.namePrefix.toLowerCase())) advice.push(`文件名未以“${config.namePrefix}”开头`);
   return { issues, advice };
 }
 
@@ -153,10 +171,16 @@ function refreshCurrentFiles() { if (currentFiles.length) inspect(currentFiles);
 function fillCustomForm() {
   document.querySelector("#custom-min-width").value = customRules.minWidth;
   document.querySelector("#custom-min-height").value = customRules.minHeight;
+  document.querySelector("#custom-max-width").value = customRules.maxWidth || "";
+  document.querySelector("#custom-max-height").value = customRules.maxHeight || "";
   customRatio.value = customRules.ratio;
   document.querySelector("#custom-ratio-value").value = customRules.ratioValue;
+  document.querySelector("#custom-ratio-tolerance").value = customRules.ratioTolerance;
+  document.querySelector("#custom-min-size").value = customRules.minSize || "";
   document.querySelector("#custom-max-size").value = customRules.maxSize;
   document.querySelector("#custom-formats").value = customRules.formats.map(format => format.toUpperCase()).join(", ");
+  document.querySelector("#custom-name-prefix").value = customRules.namePrefix;
+  document.querySelector("#custom-check-naming").checked = customRules.checkNaming;
   customRatioValueWrap.hidden = customRules.ratio !== "custom";
 }
 
@@ -171,10 +195,16 @@ function saveCustomRules() {
   customRules = {
     minWidth: Number(document.querySelector("#custom-min-width").value) || 0,
     minHeight: Number(document.querySelector("#custom-min-height").value) || 0,
+    maxWidth: Number(document.querySelector("#custom-max-width").value) || 0,
+    maxHeight: Number(document.querySelector("#custom-max-height").value) || 0,
     ratio: customRatio.value,
     ratioValue,
+    ratioTolerance: Number(document.querySelector("#custom-ratio-tolerance").value) || 0,
+    minSize: Number(document.querySelector("#custom-min-size").value) || 0,
     maxSize: Number(document.querySelector("#custom-max-size").value) || 0,
     formats,
+    namePrefix: document.querySelector("#custom-name-prefix").value.trim(),
+    checkNaming: document.querySelector("#custom-check-naming").checked,
   };
   localStorage.setItem("image-preflight-custom-rules", JSON.stringify(customRules));
   ruleSaveState.textContent = "已自动保存";

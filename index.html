@@ -17,6 +17,46 @@
     </header>
 
     <main id="top">
+      <div class="app-shell">
+        <aside class="rule-sidebar" aria-label="检查规则侧边栏">
+          <form class="custom-rules-panel" id="custom-form" aria-label="检查规则">
+            <div class="custom-rule-heading"><span>检查规则</span><span class="rule-save-state" id="rule-save-state">自动保存</span></div>
+            <p class="rule-intro">按你的平台要求设置，导入后立即重新检查。</p>
+
+            <div class="rule-section">
+              <p class="rule-section-title">图片尺寸</p>
+              <label>最小宽度<input id="custom-min-width" type="number" min="0" step="1" value="800" inputmode="numeric" /><span>px</span></label>
+              <label>最小高度<input id="custom-min-height" type="number" min="0" step="1" value="800" inputmode="numeric" /><span>px</span></label>
+              <label>最大宽度<input id="custom-max-width" type="number" min="0" step="1" placeholder="不限" inputmode="numeric" /><span>px</span></label>
+              <label>最大高度<input id="custom-max-height" type="number" min="0" step="1" placeholder="不限" inputmode="numeric" /><span>px</span></label>
+            </div>
+
+            <div class="rule-section">
+              <p class="rule-section-title">比例与体积</p>
+              <label>目标比例
+                <select id="custom-ratio">
+                  <option value="any">不限</option>
+                  <option value="1">1:1</option>
+                  <option value="1.5">3:2</option>
+                  <option value="1.7778">16:9</option>
+                  <option value="custom">自定义</option>
+                </select>
+              </label>
+              <label id="custom-ratio-value-wrap" hidden>自定义比例<input id="custom-ratio-value" type="text" inputmode="decimal" placeholder="4:3" /></label>
+              <label>比例容差<input id="custom-ratio-tolerance" type="number" min="0" max="30" step="0.5" value="6" inputmode="decimal" /><span>%</span></label>
+              <label>最小体积<input id="custom-min-size" type="number" min="0" step="1" placeholder="不限" inputmode="numeric" /><span>KB</span></label>
+              <label>最大体积<input id="custom-max-size" type="number" min="0" step="0.1" value="5" inputmode="decimal" /><span>MB</span></label>
+            </div>
+
+            <div class="rule-section">
+              <p class="rule-section-title">格式与命名</p>
+              <label class="format-rule">允许格式<input id="custom-formats" type="text" value="JPG, PNG, WEBP" /></label>
+              <label>文件名前缀<input id="custom-name-prefix" type="text" placeholder="可留空" autocomplete="off" /></label>
+              <label class="toggle-rule"><input id="custom-check-naming" type="checkbox" /><span class="toggle-control" aria-hidden="true"></span><span>检查空格、特殊符号和重名</span></label>
+            </div>
+          </form>
+        </aside>
+
       <section class="workspace" aria-label="图片检查体验区">
         <div class="workspace-heading">
           <div>
@@ -27,24 +67,6 @@
         </div>
 
         <div class="workspace-body">
-          <form class="custom-rules-panel" id="custom-form" aria-label="检查规则">
-            <div class="custom-rule-heading"><span>检查规则</span><span class="rule-save-state" id="rule-save-state">自动保存</span></div>
-            <label>最小宽度<input id="custom-min-width" type="number" min="0" step="1" value="800" inputmode="numeric" /><span>px</span></label>
-            <label>最小高度<input id="custom-min-height" type="number" min="0" step="1" value="800" inputmode="numeric" /><span>px</span></label>
-            <label>目标比例
-              <select id="custom-ratio">
-                <option value="any">不限</option>
-                <option value="1">1:1</option>
-                <option value="1.5">3:2</option>
-                <option value="1.7778">16:9</option>
-                <option value="custom">自定义</option>
-              </select>
-            </label>
-            <label id="custom-ratio-value-wrap" hidden>自定义比例<input id="custom-ratio-value" type="text" inputmode="decimal" placeholder="4:3" /></label>
-            <label>最大体积<input id="custom-max-size" type="number" min="0" step="0.1" value="5" inputmode="decimal" /><span>MB</span></label>
-            <label class="format-rule">允许格式<input id="custom-formats" type="text" value="JPG, PNG, WEBP" /></label>
-          </form>
-
           <div class="checker-grid">
           <section class="import-panel" aria-label="导入图片">
             <input id="file-input" type="file" accept="image/*" multiple hidden />
@@ -78,6 +100,7 @@
           </div>
         </div>
       </section>
+      </div>
 
     </main>
 
