@@ -43,7 +43,6 @@ const resultCount = document.querySelector("#result-count");
 const summary = document.querySelector("#local-summary");
 const rulesModal = document.querySelector("#rules-modal");
 const feedbackModal = document.querySelector("#feedback-modal");
-const customModal = document.querySelector("#custom-modal");
 const workspace = document.querySelector(".workspace");
 const dropTitle = document.querySelector("#drop-title");
 const defaultModeButton = document.querySelector("#default-mode");
@@ -51,6 +50,8 @@ const customModeButton = document.querySelector("#custom-mode");
 const presetOptions = document.querySelector("#preset-options");
 const customRatio = document.querySelector("#custom-ratio");
 const customRatioValueWrap = document.querySelector("#custom-ratio-value-wrap");
+const customForm = document.querySelector("#custom-form");
+const ruleSaveState = document.querySelector("#rule-save-state");
 
 function openModal(modal) { if (!modal.open) modal.showModal(); }
 function escapeHtml(value) { return value.replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" })[char]); }
@@ -179,6 +180,7 @@ function setMode(mode) {
   defaultModeButton.classList.toggle("active", !isCustom);
   customModeButton.classList.toggle("active", isCustom);
   presetOptions.classList.toggle("muted", isCustom);
+  customForm.hidden = !isCustom;
   document.querySelectorAll(".preset").forEach(button => button.classList.toggle("active", !isCustom && button.dataset.preset === activePreset));
 }
 
@@ -199,15 +201,21 @@ document.querySelectorAll(".preset").forEach(button => button.addEventListener("
   refreshCurrentFiles();
 }));
 defaultModeButton.addEventListener("click", () => { if (activePreset === "custom") activePreset = "product"; setMode("default"); renderRules(); refreshCurrentFiles(); });
-customModeButton.addEventListener("click", () => { fillCustomForm(); openModal(customModal); });
-customRatio.addEventListener("change", () => { customRatioValueWrap.hidden = customRatio.value !== "custom"; });
-document.querySelector("#custom-form").addEventListener("submit", event => {
-  event.preventDefault();
+customModeButton.addEventListener("click", () => {
+  activePreset = "custom";
+  fillCustomForm();
+  setMode("custom");
+  renderRules();
+  refreshCurrentFiles();
+});
+
+function saveCustomRules() {
   const formats = document.querySelector("#custom-formats").value.split(",").map(value => value.trim().replace(/^\./, "").toLowerCase()).filter(Boolean);
   const ratioValue = document.querySelector("#custom-ratio-value").value.trim();
   if (customRatio.value === "custom" && !parseRatio(ratioValue)) {
-    document.querySelector("#custom-ratio-value").focus();
-    return;
+    ruleSaveState.textContent = "请输入比例，例如 4:3";
+    ruleSaveState.classList.add("has-error");
+    return false;
   }
   customRules = {
     minWidth: Number(document.querySelector("#custom-min-width").value) || 0,
@@ -218,12 +226,20 @@ document.querySelector("#custom-form").addEventListener("submit", event => {
     formats,
   };
   localStorage.setItem("image-preflight-custom-rules", JSON.stringify(customRules));
-  activePreset = "custom";
-  setMode("custom");
+  ruleSaveState.textContent = "已自动保存";
+  ruleSaveState.classList.remove("has-error");
   renderRules();
-  customModal.close();
   refreshCurrentFiles();
+  return true;
+}
+
+customRatio.addEventListener("change", () => {
+  customRatioValueWrap.hidden = customRatio.value !== "custom";
+  saveCustomRules();
 });
+customForm.addEventListener("submit", event => event.preventDefault());
+customForm.addEventListener("input", () => { if (activePreset === "custom") saveCustomRules(); });
+customForm.addEventListener("change", () => { if (activePreset === "custom") saveCustomRules(); });
 document.querySelector("#folder-button").addEventListener("click", event => { event.stopPropagation(); folderInput.click(); });
 document.querySelector("#file-button").addEventListener("click", event => { event.stopPropagation(); fileInput.click(); });
 folderInput.addEventListener("change", event => acceptFiles(event.target.files));
