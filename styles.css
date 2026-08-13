@@ -1,18 +1,18 @@
 :root {
-  --canvas: #151514;
-  --surface: #1d1d1b;
-  --surface-raised: #252521;
-  --surface-hover: #30302a;
-  --line: #3b3b35;
-  --line-soft: #2c2c28;
-  --ink: #f1f0e8;
-  --muted: #a4a39a;
-  --faint: #74746d;
-  --accent: #c7e86c;
-  --accent-ink: #233007;
-  --danger: #ff766c;
-  --warning: #f5b84d;
-  --ok: #8ddf84;
+  --canvas: #f4f6f1;
+  --surface: #ffffff;
+  --surface-raised: #f7f9f4;
+  --surface-hover: #edf1e8;
+  --line: #d9dfd3;
+  --line-soft: #e8ece4;
+  --ink: #20251e;
+  --muted: #667062;
+  --faint: #899287;
+  --accent: #a7d84e;
+  --accent-ink: #26380c;
+  --danger: #e94d42;
+  --warning: #e99018;
+  --ok: #35a853;
   --radius: 8px;
 }
 
@@ -57,3 +57,36 @@ main { width: 100%; height: calc(100dvh - 64px); margin: 0 auto; padding: 30px 3
 @media (max-width: 1040px) { .app-shell { grid-template-columns: 236px minmax(0, 1fr); gap: 14px; }.custom-rules-panel { padding: 18px 14px 22px; }.checker-grid { grid-template-columns: 1fr; }.import-panel { min-height: 305px; border-right: 0; border-bottom: 1px solid var(--line); }.dropzone { min-height: 260px; } }
 @media (max-width: 760px) { html, body { height: auto; } .site-header { padding: 0 18px; }.header-actions { gap: 7px; }.header-actions > span { display: none; } main { height: auto; padding: 0; overflow: visible; }.app-shell { display: flex; height: auto; flex-direction: column; gap: 0; }.rule-sidebar { width: 100%; max-height: none; overflow: visible; border-right: 0; border-left: 0; border-radius: 0; box-shadow: none; }.custom-rules-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 19px 20px 22px; }.custom-rule-heading, .rule-intro, .rule-section { grid-column: 1 / -1; }.rule-section { grid-template-columns: 1fr 1fr; gap: 12px; }.rule-section-title, .format-rule, .toggle-rule { grid-column: 1 / -1; }.workspace { border-right: 0; border-bottom: 0; border-left: 0; border-radius: 0; box-shadow: none; }.workspace-heading { align-items: start; flex-direction: column; gap: 6px; padding: 20px; }.workspace-heading h1 { font-size: 24px; }.workspace-note { max-width: none; text-align: left; }.checker-grid { grid-template-columns: 1fr; height: auto; }.import-panel { padding: 20px; }.dropzone { min-height: 280px; }.result-panel { min-height: 385px; padding: 22px 20px; }.result-footer { align-items: start; flex-direction: column; gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+/* Light workspace surfaces retain the existing compact tool layout. */
+.brand-mark i { background: #2d3d13; }
+.workspace { box-shadow: 0 16px 38px rgb(31 48 24 / .08); }
+.rule-sidebar { background: #fbfcf9; box-shadow: 0 12px 28px rgb(31 48 24 / .06); }
+.rule-section-title { color: #3f493c; }
+.custom-rules-panel input:not([type="checkbox"]), .custom-rules-panel select { border-color: #cbd3c5; background: #fff; }
+.custom-rules-panel input:not([type="checkbox"]):hover, .custom-rules-panel select:hover { border-color: #9baa93; background: var(--surface-raised); }
+.toggle-control { background: #c5ccc0; }
+.toggle-control::after { background: #fff; box-shadow: 0 1px 2px rgb(31 48 24 / .2); }
+.toggle-rule input:checked + .toggle-control { background: #81b52b; }
+.toggle-rule input:checked + .toggle-control::after { background: #fff; }
+.import-panel { border-color: var(--line); }
+.dropzone { border-color: #d1d9cb; background: #fbfcf9; }
+.dropzone:hover, .dropzone:focus-visible { border-color: #95bf4c; background: #f3f8e9; }
+.drop-graphic { background: #769a36; }
+.drop-graphic::before { background: #eff8c8; }
+.secondary-button { color: #354033; background: #edf0ea; }
+.secondary-button:hover { background: #e0e6dc; }
+.primary-button:hover { background: #b8e764; }
+.result-panel { background: #fff; }
+.empty-lines i { background: #e5e9e1; }
+.result-path { color: #66864c; }
+.copy-button { border-color: #cbd3c5; }
+.copy-button:hover { border-color: #99a791; }
+.result-tag { color: #ba352c; background: #fde9e6; }
+.result-tag.advice { color: #a86200; background: #fff1d8; }
+.result-tag.pass { color: #23783b; background: #e4f5e8; }
+.modal { border-color: #d1d8cc; background: #fff; box-shadow: 0 24px 80px rgb(31 48 24 / .22); }
+.modal::backdrop { background: rgb(30 38 28 / .34); }
+.icon-button { background: #edf0ea; }
+.icon-button:hover { background: #e0e6dc; }
+.feedback-modal select, .feedback-modal textarea { border-color: #cbd3c5; background: #fff; }
