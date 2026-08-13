@@ -85,6 +85,62 @@ async function chooseFolder() {
     if (error.name !== "AbortError") dropTitle.textContent = "无法读取该文件夹";
   }
 }
+
+function readEntryFile(entry, path) {
+  return new Promise((resolve, reject) => {
+    entry.file(file => {
+      filePaths.set(file, path);
+      resolve(file);
+    }, reject);
+  });
+}
+
+function readDirectoryEntries(reader) {
+  return new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+}
+
+async function readDroppedEntry(entry, path = entry.name) {
+  if (entry.isFile) return [await readEntryFile(entry, path)];
+  if (!entry.isDirectory) return [];
+
+  const reader = entry.createReader();
+  const entries = [];
+  let batch = await readDirectoryEntries(reader);
+  while (batch.length) {
+    entries.push(...batch);
+    batch = await readDirectoryEntries(reader);
+  }
+  const files = [];
+  for (const child of entries) files.push(...await readDroppedEntry(child, `${path}/${child.name}`));
+  return files;
+}
+
+async function getDroppedFiles(dataTransfer) {
+  const items = dataTransfer.items ? [...dataTransfer.items] : [];
+  const entries = items
+    .map(item => item.webkitGetAsEntry?.())
+    .filter(Boolean);
+  if (entries.length) {
+    const files = [];
+    for (const entry of entries) files.push(...await readDroppedEntry(entry));
+    return files;
+  }
+  return [...dataTransfer.files];
+}
+
+async function handleDrop(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  dropzone.classList.remove("is-dragging");
+  dropTitle.textContent = "正在读取拖入内容…";
+  try {
+    const files = await getDroppedFiles(event.dataTransfer);
+    acceptFiles(files);
+  } catch {
+    dropTitle.textContent = "无法读取拖入内容";
+  }
+}
+
 function loadImageDimensions(file) {
   return new Promise(resolve => {
     const image = new Image();
@@ -225,6 +281,15 @@ document.querySelector("#file-button").addEventListener("click", event => { even
 fileInput.addEventListener("change", event => acceptFiles(event.target.files));
 dropzone.addEventListener("click", chooseFolder);
 dropzone.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); chooseFolder(); } });
+["dragenter", "dragover"].forEach(name => dropzone.addEventListener(name, event => {
+  event.preventDefault();
+  event.stopPropagation();
+  dropzone.classList.add("is-dragging");
+}));
+dropzone.addEventListener("dragleave", event => {
+  if (!dropzone.contains(event.relatedTarget)) dropzone.classList.remove("is-dragging");
+});
+dropzone.addEventListener("drop", handleDrop);
 ["dragover", "drop"].forEach(name => document.addEventListener(name, event => event.preventDefault()));
 ["#feedback-trigger", "#feedback-from-result"].forEach(selector => document.querySelector(selector).addEventListener("click", () => openModal(feedbackModal)));
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector(`#${button.dataset.close}`).close()));
