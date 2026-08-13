@@ -40,6 +40,8 @@ const resultCount = document.querySelector("#result-count");
 const summary = document.querySelector("#local-summary");
 const rulesModal = document.querySelector("#rules-modal");
 const feedbackModal = document.querySelector("#feedback-modal");
+const workspace = document.querySelector(".workspace");
+const dropTitle = document.querySelector("#drop-title");
 
 function openModal(modal) { if (!modal.open) modal.showModal(); }
 function escapeHtml(value) { return value.replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" })[char]); }
@@ -89,6 +91,8 @@ function itemHtml(item, level, detail) {
 async function inspect(files) {
   const imageFiles = [...files].filter(isImage);
   if (!imageFiles.length) {
+    workspace.classList.remove("has-results");
+    dropTitle.textContent = "拖入图片文件夹";
     resultTitle.textContent = "没有找到可读取的图片";
     resultCount.textContent = "0 个图片";
     emptyResult.hidden = false;
@@ -110,6 +114,8 @@ async function inspect(files) {
   if (advice.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot advice"></i>建议检查 ${advice.length}</div>${advice.map(item => itemHtml(item, "advice", item.advice.join("；"))).join("")}</div>`);
   if (passed.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot pass"></i>暂未发现问题 ${passed.length}</div>${passed.slice(0, 5).map(item => itemHtml(item, "pass", "符合当前示例规则")).join("")}${passed.length > 5 ? `<div class="result-detail">另有 ${passed.length - 5} 个图片符合当前示例规则</div>` : ""}</div>`);
   emptyResult.hidden = true;
+  workspace.classList.add("has-results");
+  dropTitle.textContent = "继续添加图片";
   resultList.hidden = false;
   resultFooter.hidden = false;
   resultList.innerHTML = sections.join("");
