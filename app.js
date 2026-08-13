@@ -206,9 +206,9 @@ function itemHtml(item, level) {
   const copyValue = relativePath || item.file.name;
   const pathMarkup = relativePath ? `<div class="result-path" title="${escapeHtml(copyValue)}">${escapeHtml(copyValue)}</div>` : "";
   const copyMarkup = relativePath ? `<button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制相对路径">复制路径</button>` : "";
-  const detailMarkup = level === "pass" ? "符合当前检查规则" : level === "advice" ? `不符合检查规则 · ${item.details.length} 项` : `无法检查 · ${item.details.length} 项`;
+  const detailMarkup = level === "advice" ? `<div class="result-detail advice">有 ${item.details.length} 项规则不通过</div>` : level === "required" ? `<div class="result-detail required">无法检查 · ${item.details.length} 项</div>` : "";
   const detailButton = level === "pass" ? "" : `<button class="detail-button" type="button" data-detail-id="${item.id}">查看详情</button>`;
-  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}<div class="result-detail ${level}">${detailMarkup}</div></div><div class="result-actions">${copyMarkup}${detailButton}</div></div>`;
+  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}${detailMarkup}</div><div class="result-actions">${copyMarkup}${detailButton}</div></div>`;
 }
 
 function openIssueDetails(item) {
@@ -230,7 +230,7 @@ function renderResultTabs(groups) {
   const panels = availableTabs.map(tab => {
     const items = groups[tab];
     const itemMarkup = tab === "pass" ? items.slice(0, 80).map(item => itemHtml(item, tab)).join("") : items.map(item => itemHtml(item, tab)).join("");
-    const remainder = tab === "pass" && items.length > 80 ? `<div class="result-detail">另有 ${items.length - 80} 个图片符合当前检查规则</div>` : "";
+    const remainder = tab === "pass" && items.length > 80 ? `<div class="result-detail">另有 ${items.length - 80} 个图片</div>` : "";
     return `<div class="result-tab-panel" role="tabpanel" data-result-panel="${tab}" ${tab === activeResultTab ? "" : "hidden"}>${itemMarkup}${remainder}</div>`;
   }).join("");
   return `<div class="result-tabs" role="tablist" aria-label="结果筛选">${tabs}</div>${panels}`;
