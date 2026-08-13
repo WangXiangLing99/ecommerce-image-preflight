@@ -93,3 +93,4 @@ main { width: 100%; height: calc(100dvh - 64px); margin: 0 auto; padding: 30px 3
 .dropzone.is-dragging { border-color: #7faa32; background: #eef7df; box-shadow: inset 0 0 0 2px rgb(167 216 78 / .22); }
 .dropzone.is-dragging .drop-graphic { transform: translateY(-4px); }
 .dropzone.is-dragging h3::after { content: "松开以开始检查"; display: block; margin-top: 8px; color: #5c7d23; font-size: 13px; font-weight: 700; }
+.drop-hint { margin: -8px 0 16px; color: var(--muted); font-size: 13px; }

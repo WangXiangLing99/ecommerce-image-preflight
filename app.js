@@ -188,7 +188,7 @@ async function inspect(files) {
   const imageFiles = [...files].filter(isImage);
   if (!imageFiles.length) {
     workspace.classList.remove("has-results");
-    dropTitle.textContent = "选择图片文件夹";
+    dropTitle.textContent = "拖拽图片或文件夹到这里";
     resultTitle.textContent = "没有找到可读取的图片";
     resultCount.textContent = "0 个图片";
     emptyResult.hidden = false;
@@ -211,7 +211,7 @@ async function inspect(files) {
   if (passed.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot pass"></i>暂未发现问题 ${passed.length}</div>${passed.slice(0, 5).map(item => itemHtml(item, "pass", "符合当前检查规则")).join("")}${passed.length > 5 ? `<div class="result-detail">另有 ${passed.length - 5} 个图片符合当前检查规则</div>` : ""}</div>`);
   emptyResult.hidden = true;
   workspace.classList.add("has-results");
-  dropTitle.textContent = "继续添加图片";
+  dropTitle.textContent = "继续拖拽或选择图片";
   resultList.hidden = false;
   resultFooter.hidden = false;
   resultList.innerHTML = sections.join("");
