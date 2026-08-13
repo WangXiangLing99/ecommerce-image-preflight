@@ -1,34 +1,3 @@
-const presets = {
-  product: {
-    name: "商品主图",
-    rules: [
-      ["尺寸", "建议至少 800 × 800 像素，避免商品展示模糊"],
-      ["比例", "建议使用 1:1 方图，体验展示标准商品主图检查"],
-      ["体积", "单张图片超过 5 MB 时标记为建议压缩"],
-      ["命名", "包含空格、连续符号或重名文件时提醒检查"],
-    ],
-  },
-  detail: {
-    name: "商品详情页",
-    rules: [
-      ["尺寸", "宽度低于 750 像素时标记为建议检查"],
-      ["比例", "纵向长图不限制比例，横图会作为提示"],
-      ["体积", "单张图片超过 5 MB 时标记为建议压缩"],
-      ["命名", "包含空格、连续符号或重名文件时提醒检查"],
-    ],
-  },
-  general: {
-    name: "通用素材交付",
-    rules: [
-      ["格式", "GIF、AVIF 等兼容性不一的格式会标记为建议确认"],
-      ["尺寸", "图片宽或高低于 800 像素时标记为建议检查"],
-      ["体积", "单张图片超过 10 MB 时标记为建议压缩"],
-      ["命名", "包含空格、连续符号或重名文件时提醒检查"],
-    ],
-  },
-};
-
-let activePreset = "product";
 let currentFiles = [];
 const defaultCustomRules = { minWidth: 800, minHeight: 800, ratio: "any", ratioValue: "", maxSize: 5, formats: ["jpg", "jpeg", "png", "webp"] };
 let customRules = loadCustomRules();
@@ -41,13 +10,9 @@ const resultFooter = document.querySelector("#result-footer");
 const resultTitle = document.querySelector("#result-title");
 const resultCount = document.querySelector("#result-count");
 const summary = document.querySelector("#local-summary");
-const rulesModal = document.querySelector("#rules-modal");
 const feedbackModal = document.querySelector("#feedback-modal");
 const workspace = document.querySelector(".workspace");
 const dropTitle = document.querySelector("#drop-title");
-const defaultModeButton = document.querySelector("#default-mode");
-const customModeButton = document.querySelector("#custom-mode");
-const presetOptions = document.querySelector("#preset-options");
 const customRatio = document.querySelector("#custom-ratio");
 const customRatioValueWrap = document.querySelector("#custom-ratio-value-wrap");
 const customForm = document.querySelector("#custom-form");
@@ -71,29 +36,8 @@ function parseRatio(value) {
 }
 
 function getCheckConfig() {
-  if (activePreset === "custom") {
-    const targetRatio = customRules.ratio === "custom" ? parseRatio(customRules.ratioValue) : Number(customRules.ratio);
-    return { ...customRules, targetRatio: Number.isFinite(targetRatio) ? targetRatio : null, checkNaming: false };
-  }
-  if (activePreset === "detail") return { minWidth: 750, minHeight: 0, targetRatio: null, maxSize: 5, formats: [], checkNaming: true };
-  if (activePreset === "general") return { minWidth: 800, minHeight: 800, targetRatio: null, maxSize: 10, formats: [], checkNaming: true };
-  return { minWidth: 800, minHeight: 800, targetRatio: 1, maxSize: 5, formats: [], checkNaming: true };
-}
-
-function customRuleDescriptions() {
-  const ratioText = customRules.ratio === "any" ? "不限比例" : customRules.ratio === "custom" ? `目标比例 ${customRules.ratioValue || "未填写"}` : `目标比例 ${customRules.ratio === "1" ? "1:1" : customRules.ratio === "1.5" ? "3:2" : "16:9"}`;
-  const formats = customRules.formats.length ? customRules.formats.map(format => format.toUpperCase()).join("、") : "不限格式";
-  return [
-    ["尺寸", `最小 ${customRules.minWidth || 0} × ${customRules.minHeight || 0} 像素`],
-    ["比例", ratioText],
-    ["体积", `最大 ${customRules.maxSize || 0} MB`],
-    ["格式", formats],
-  ];
-}
-
-function renderRules() {
-  const rules = activePreset === "custom" ? customRuleDescriptions() : presets[activePreset].rules;
-  document.querySelector("#rule-list").innerHTML = rules.map(([title, detail]) => `<div class="rule-item"><strong>${title}</strong><span>${detail}</span></div>`).join("");
+  const targetRatio = customRules.ratio === "custom" ? parseRatio(customRules.ratioValue) : Number(customRules.ratio);
+  return { ...customRules, targetRatio: Number.isFinite(targetRatio) ? targetRatio : null, checkNaming: false };
 }
 
 function isImage(file) { return file.type.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|avif|bmp)$/i.test(file.name); }
@@ -119,7 +63,6 @@ function classify(file, dimensions, duplicateNames) {
   if (!width || !height) issues.push("浏览器无法读取图片尺寸");
   else if (width < config.minWidth || height < config.minHeight) advice.push(`尺寸 ${width} × ${height} 未达到要求`);
   if (config.targetRatio && width && Math.abs(ratio - config.targetRatio) > .06) advice.push("图片比例未达到要求");
-  if (activePreset === "detail" && width && ratio > 1.8) advice.push("横向比例较大");
   if (config.maxSize && file.size > config.maxSize * 1024 * 1024) advice.push(`文件超过 ${config.maxSize} MB`);
   if (config.formats.length && !config.formats.includes(extension)) advice.push(`格式 ${extension.toUpperCase()} 不在允许范围内`);
   if (config.checkNaming && hasOddName) advice.push("文件名包含空格或特殊符号");
@@ -166,7 +109,7 @@ async function inspect(files) {
   resultList.hidden = false;
   resultFooter.hidden = false;
   resultList.innerHTML = sections.join("");
-  resultTitle.textContent = `${activePreset === "custom" ? "自定义规则" : presets[activePreset].name}检查完成`;
+  resultTitle.textContent = "检查完成";
   resultCount.textContent = `${imageFiles.length} 个图片`;
   summary.textContent = required.length ? `发现 ${required.length} 个需要处理的问题` : advice.length ? `发现 ${advice.length} 个建议检查项` : "当前检查规则下全部通过";
 }
@@ -174,15 +117,6 @@ async function inspect(files) {
 function acceptFiles(files) { currentFiles = [...files]; inspect(currentFiles); }
 
 function refreshCurrentFiles() { if (currentFiles.length) inspect(currentFiles); }
-
-function setMode(mode) {
-  const isCustom = mode === "custom";
-  defaultModeButton.classList.toggle("active", !isCustom);
-  customModeButton.classList.toggle("active", isCustom);
-  presetOptions.classList.toggle("muted", isCustom);
-  customForm.hidden = !isCustom;
-  document.querySelectorAll(".preset").forEach(button => button.classList.toggle("active", !isCustom && button.dataset.preset === activePreset));
-}
 
 function fillCustomForm() {
   document.querySelector("#custom-min-width").value = customRules.minWidth;
@@ -193,21 +127,6 @@ function fillCustomForm() {
   document.querySelector("#custom-formats").value = customRules.formats.map(format => format.toUpperCase()).join(", ");
   customRatioValueWrap.hidden = customRules.ratio !== "custom";
 }
-
-document.querySelectorAll(".preset").forEach(button => button.addEventListener("click", () => {
-  activePreset = button.dataset.preset;
-  setMode("default");
-  renderRules();
-  refreshCurrentFiles();
-}));
-defaultModeButton.addEventListener("click", () => { if (activePreset === "custom") activePreset = "product"; setMode("default"); renderRules(); refreshCurrentFiles(); });
-customModeButton.addEventListener("click", () => {
-  activePreset = "custom";
-  fillCustomForm();
-  setMode("custom");
-  renderRules();
-  refreshCurrentFiles();
-});
 
 function saveCustomRules() {
   const formats = document.querySelector("#custom-formats").value.split(",").map(value => value.trim().replace(/^\./, "").toLowerCase()).filter(Boolean);
@@ -228,7 +147,6 @@ function saveCustomRules() {
   localStorage.setItem("image-preflight-custom-rules", JSON.stringify(customRules));
   ruleSaveState.textContent = "已自动保存";
   ruleSaveState.classList.remove("has-error");
-  renderRules();
   refreshCurrentFiles();
   return true;
 }
@@ -238,8 +156,8 @@ customRatio.addEventListener("change", () => {
   saveCustomRules();
 });
 customForm.addEventListener("submit", event => event.preventDefault());
-customForm.addEventListener("input", () => { if (activePreset === "custom") saveCustomRules(); });
-customForm.addEventListener("change", () => { if (activePreset === "custom") saveCustomRules(); });
+customForm.addEventListener("input", saveCustomRules);
+customForm.addEventListener("change", saveCustomRules);
 document.querySelector("#folder-button").addEventListener("click", event => { event.stopPropagation(); folderInput.click(); });
 document.querySelector("#file-button").addEventListener("click", event => { event.stopPropagation(); fileInput.click(); });
 folderInput.addEventListener("change", event => acceptFiles(event.target.files));
@@ -249,7 +167,6 @@ dropzone.addEventListener("keydown", event => { if (event.key === "Enter" || eve
 ["dragenter", "dragover"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.add("dragging"); }));
 ["dragleave", "drop"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.remove("dragging"); }));
 dropzone.addEventListener("drop", event => acceptFiles(event.dataTransfer.files));
-document.querySelector("#rules-trigger").addEventListener("click", () => { renderRules(); openModal(rulesModal); });
 ["#feedback-trigger", "#feedback-from-result"].forEach(selector => document.querySelector(selector).addEventListener("click", () => openModal(feedbackModal)));
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector(`#${button.dataset.close}`).close()));
 document.querySelector("#feedback-form").addEventListener("submit", event => {
@@ -274,4 +191,4 @@ resultList.addEventListener("click", async event => {
     window.setTimeout(() => { button.textContent = "复制路径"; }, 1400);
   }
 });
-renderRules();
+fillCustomForm();

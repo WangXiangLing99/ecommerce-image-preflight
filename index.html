@@ -29,19 +29,8 @@
           </div>
         </div>
 
-        <div class="preset-bar" role="group" aria-label="选择业务场景">
-          <button class="mode-button active" id="default-mode" type="button">默认检查</button>
-          <div class="preset-options" id="preset-options">
-            <button class="preset active" data-preset="product" type="button">商品主图</button>
-            <button class="preset" data-preset="detail" type="button">商品详情页</button>
-            <button class="preset" data-preset="general" type="button">通用素材交付</button>
-          </div>
-          <button class="mode-button" id="custom-mode" type="button">自定义检查</button>
-          <button class="rules-button" id="rules-trigger" type="button">规则</button>
-        </div>
-
-        <form class="custom-rules-panel" id="custom-form" hidden aria-label="自定义检查规则">
-          <div class="custom-rule-title">自定义规则</div>
+        <form class="custom-rules-panel" id="custom-form" aria-label="检查规则">
+          <div class="custom-rule-title">检查规则</div>
           <label>最小宽度<input id="custom-min-width" type="number" min="0" step="1" value="800" inputmode="numeric" /><span>px</span></label>
           <label>最小高度<input id="custom-min-height" type="number" min="0" step="1" value="800" inputmode="numeric" /><span>px</span></label>
           <label>目标比例
@@ -99,12 +88,6 @@
       <span>图检</span>
       <span>文件仅在当前浏览器内处理</span>
     </footer>
-
-    <dialog class="modal" id="rules-modal" aria-labelledby="rules-title">
-      <div class="modal-header"><h2 id="rules-title">示例检查规则</h2><button class="icon-button" data-close="rules-modal" type="button" aria-label="关闭">×</button></div>
-      <p class="modal-lead">当前规则仅用于体验检查方式，最终会以实际平台要求和用户反馈为准。</p>
-      <div class="rule-list" id="rule-list"></div>
-    </dialog>
 
     <dialog class="modal feedback-modal" id="feedback-modal" aria-labelledby="feedback-title">
       <div class="modal-header"><h2 id="feedback-title">留下你的使用场景</h2><button class="icon-button" data-close="feedback-modal" type="button" aria-label="关闭">×</button></div>
