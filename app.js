@@ -1,5 +1,6 @@
 let currentFiles = [];
 let detailItems = new Map();
+let activeResultTab = "";
 const filePaths = new WeakMap();
 const defaultCustomRules = {
   minWidth: 800,
@@ -218,6 +219,24 @@ function openIssueDetails(item) {
   openModal(issueDetailModal);
 }
 
+function getResultTabLabel(tab) {
+  return ({ required: "无法检查", advice: "不符合检查规则", pass: "通过" })[tab];
+}
+
+function renderResultTabs(groups) {
+  const availableTabs = ["advice", "required", "pass"].filter(tab => groups[tab].length);
+  if (!availableTabs.includes(activeResultTab)) activeResultTab = availableTabs[0] || "";
+
+  const tabs = availableTabs.map(tab => `<button class="result-tab ${tab} ${tab === activeResultTab ? "is-active" : ""}" type="button" role="tab" aria-selected="${tab === activeResultTab}" data-result-tab="${tab}">${getResultTabLabel(tab)} <span>${groups[tab].length}</span></button>`).join("");
+  const panels = availableTabs.map(tab => {
+    const items = groups[tab];
+    const itemMarkup = tab === "pass" ? items.slice(0, 80).map(item => itemHtml(item, tab)).join("") : items.map(item => itemHtml(item, tab)).join("");
+    const remainder = tab === "pass" && items.length > 80 ? `<div class="result-detail">另有 ${items.length - 80} 个图片符合当前检查规则</div>` : "";
+    return `<div class="result-tab-panel" role="tabpanel" data-result-panel="${tab}" ${tab === activeResultTab ? "" : "hidden"}>${itemMarkup}${remainder}</div>`;
+  }).join("");
+  return `<div class="result-tabs" role="tablist" aria-label="结果筛选">${tabs}</div>${panels}`;
+}
+
 async function inspect(files) {
   const imageFiles = [...files].filter(isImage);
   if (!imageFiles.length) {
@@ -241,16 +260,13 @@ async function inspect(files) {
   const required = inspected.filter(item => item.issues.length);
   const advice = inspected.filter(item => !item.issues.length && item.advice.length);
   const passed = inspected.filter(item => !item.issues.length && !item.advice.length);
-  const sections = [];
-  if (required.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot required"></i>需处理 ${required.length}</div>${required.map(item => itemHtml(item, "required")).join("")}</div>`);
-  if (advice.length) sections.push(`<div class="result-group"><div class="group-title advice-title"><i class="group-dot advice"></i>不符合检查规则 ${advice.length}</div>${advice.map(item => itemHtml(item, "advice")).join("")}</div>`);
-  if (passed.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot pass"></i>暂未发现问题 ${passed.length}</div>${passed.slice(0, 5).map(item => itemHtml(item, "pass")).join("")}${passed.length > 5 ? `<div class="result-detail">另有 ${passed.length - 5} 个图片符合当前检查规则</div>` : ""}</div>`);
+  activeResultTab = advice.length ? "advice" : required.length ? "required" : "pass";
   emptyResult.hidden = true;
   workspace.classList.add("has-results");
   dropTitle.textContent = "继续拖拽或选择图片";
   resultList.hidden = false;
   resultFooter.hidden = false;
-  resultList.innerHTML = sections.join("");
+  resultList.innerHTML = renderResultTabs({ required, advice, pass: passed });
   resultTitle.textContent = "检查完成";
   resultCount.textContent = `${imageFiles.length} 个图片`;
   summary.textContent = required.length ? `发现 ${required.length} 个无法检查的图片` : advice.length ? `发现 ${advice.length} 个不符合检查规则的图片` : "当前检查规则下全部通过";
@@ -337,6 +353,19 @@ document.querySelector("#feedback-form").addEventListener("submit", event => {
   feedbackModal.close();
 });
 resultList.addEventListener("click", async event => {
+  const tabButton = event.target.closest("[data-result-tab]");
+  if (tabButton) {
+    activeResultTab = tabButton.dataset.resultTab;
+    resultList.querySelectorAll("[data-result-tab]").forEach(tab => {
+      const selected = tab.dataset.resultTab === activeResultTab;
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-selected", String(selected));
+    });
+    resultList.querySelectorAll("[data-result-panel]").forEach(panel => {
+      panel.hidden = panel.dataset.resultPanel !== activeResultTab;
+    });
+    return;
+  }
   const detailButton = event.target.closest("[data-detail-id]");
   if (detailButton) {
     const item = detailItems.get(detailButton.dataset.detailId);
