@@ -21,10 +21,7 @@ const fileInput = document.querySelector("#file-input");
 const dropzone = document.querySelector("#dropzone");
 const emptyResult = document.querySelector("#empty-result");
 const resultList = document.querySelector("#result-list");
-const resultFooter = document.querySelector("#result-footer");
-const resultTitle = document.querySelector("#result-title");
 const resultCount = document.querySelector("#result-count");
-const summary = document.querySelector("#local-summary");
 const feedbackModal = document.querySelector("#feedback-modal");
 const issueDetailModal = document.querySelector("#issue-detail-modal");
 const issueDetailFile = document.querySelector("#issue-detail-file");
@@ -241,15 +238,12 @@ async function inspect(files) {
   if (!imageFiles.length) {
     workspace.classList.remove("has-results");
     dropTitle.textContent = "拖拽图片或文件夹到这里";
-    resultTitle.textContent = "没有找到可读取的图片";
-    resultCount.textContent = "0 个图片";
+    resultCount.textContent = "未找到可读取的图片";
     emptyResult.hidden = false;
     resultList.hidden = true;
-    resultFooter.hidden = true;
     return;
   }
-  resultTitle.textContent = "正在读取图片信息…";
-  resultCount.textContent = `${imageFiles.length} 个图片`;
+  resultCount.textContent = `共检查了 ${imageFiles.length} 张图片`;
   const nameCounts = new Map();
   imageFiles.forEach(file => nameCounts.set(file.name.toLowerCase(), (nameCounts.get(file.name.toLowerCase()) || 0) + 1));
   const duplicateNames = new Set([...nameCounts].filter(([, count]) => count > 1).map(([name]) => name));
@@ -264,11 +258,7 @@ async function inspect(files) {
   workspace.classList.add("has-results");
   dropTitle.textContent = "继续拖拽或选择图片";
   resultList.hidden = false;
-  resultFooter.hidden = false;
   resultList.innerHTML = renderResultTabs({ required, advice, pass: passed });
-  resultTitle.textContent = "检查完成";
-  resultCount.textContent = `${imageFiles.length} 个图片`;
-  summary.textContent = required.length ? `发现 ${required.length} 个无法检查的图片` : advice.length ? `发现 ${advice.length} 个不符合检查规则的图片` : "当前检查规则下全部通过";
 }
 
 function acceptFiles(files) { currentFiles = [...files]; inspect(currentFiles); }
@@ -340,7 +330,7 @@ dropzone.addEventListener("dragleave", event => {
 });
 dropzone.addEventListener("drop", handleDrop);
 ["dragover", "drop"].forEach(name => document.addEventListener(name, event => event.preventDefault()));
-["#feedback-trigger", "#feedback-from-result"].forEach(selector => document.querySelector(selector).addEventListener("click", () => openModal(feedbackModal)));
+document.querySelector("#feedback-trigger").addEventListener("click", () => openModal(feedbackModal));
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector(`#${button.dataset.close}`).close()));
 document.querySelector("#feedback-form").addEventListener("submit", event => {
   event.preventDefault();
