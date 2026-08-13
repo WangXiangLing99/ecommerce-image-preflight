@@ -202,14 +202,13 @@ function classify(file, dimensions, duplicateNames) {
 }
 
 function itemHtml(item, level) {
-  const tag = level === "required" ? "无法检查" : level === "advice" ? "不符合规则" : "通过";
   const relativePath = getFilePath(item.file);
   const copyValue = relativePath || item.file.name;
   const pathMarkup = relativePath ? `<div class="result-path" title="${escapeHtml(copyValue)}">${escapeHtml(copyValue)}</div>` : "";
   const copyMarkup = relativePath ? `<button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制相对路径">复制路径</button>` : "";
   const detailMarkup = level === "pass" ? "符合当前检查规则" : level === "advice" ? `不符合检查规则 · ${item.details.length} 项` : `无法检查 · ${item.details.length} 项`;
   const detailButton = level === "pass" ? "" : `<button class="detail-button" type="button" data-detail-id="${item.id}">查看详情</button>`;
-  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}<div class="result-detail">${detailMarkup}</div></div><div class="result-actions">${copyMarkup}${detailButton}<span class="result-tag ${level}">${tag}</span></div></div>`;
+  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}<div class="result-detail ${level}">${detailMarkup}</div></div><div class="result-actions">${copyMarkup}${detailButton}</div></div>`;
 }
 
 function openIssueDetails(item) {
