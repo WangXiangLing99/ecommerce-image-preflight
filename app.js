@@ -1,4 +1,5 @@
 let currentFiles = [];
+let detailItems = new Map();
 const filePaths = new WeakMap();
 const defaultCustomRules = {
   minWidth: 800,
@@ -24,6 +25,9 @@ const resultTitle = document.querySelector("#result-title");
 const resultCount = document.querySelector("#result-count");
 const summary = document.querySelector("#local-summary");
 const feedbackModal = document.querySelector("#feedback-modal");
+const issueDetailModal = document.querySelector("#issue-detail-modal");
+const issueDetailFile = document.querySelector("#issue-detail-file");
+const issueDetailList = document.querySelector("#issue-detail-list");
 const workspace = document.querySelector(".workspace");
 const dropTitle = document.querySelector("#drop-title");
 const customRatio = document.querySelector("#custom-ratio");
@@ -51,6 +55,16 @@ function parseRatio(value) {
 function getCheckConfig() {
   const targetRatio = customRules.ratio === "custom" ? parseRatio(customRules.ratioValue) : Number(customRules.ratio);
   return { ...customRules, targetRatio: Number.isFinite(targetRatio) ? targetRatio : null };
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function getTargetRatioLabel(config) {
+  if (config.ratio === "custom") return config.ratioValue;
+  return ({ 1: "1:1", 1.5: "3:2", 1.7778: "16:9" })[config.ratio] || String(config.targetRatio);
 }
 
 function isImage(file) { return file.type.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|avif|bmp)$/i.test(file.name); }
@@ -154,34 +168,54 @@ function loadImageDimensions(file) {
 function classify(file, dimensions, duplicateNames) {
   const issues = [];
   const advice = [];
+  const details = [];
   const { width, height } = dimensions;
   const ratio = height ? width / height : 0;
   const extension = file.name.split(".").pop().toLowerCase();
   const hasOddName = /\s|__|--|[<>:"/\\|?*]/.test(file.name);
   const config = getCheckConfig();
+  const addIssue = (rule, expected, actual) => {
+    issues.push(rule);
+    details.push({ level: "required", rule, expected, actual });
+  };
+  const addAdvice = (rule, expected, actual) => {
+    advice.push(rule);
+    details.push({ level: "advice", rule, expected, actual });
+  };
 
-  if (!width || !height) issues.push("浏览器无法读取图片尺寸");
+  if (!width || !height) addIssue("图片尺寸无法读取", "浏览器可读取图片尺寸", "无法读取");
   else {
-    if ((config.minWidth && width < config.minWidth) || (config.minHeight && height < config.minHeight)) advice.push(`尺寸 ${width} × ${height} 小于最小要求`);
-    if ((config.maxWidth && width > config.maxWidth) || (config.maxHeight && height > config.maxHeight)) advice.push(`尺寸 ${width} × ${height} 超过最大限制`);
+    if (config.minWidth && width < config.minWidth) addAdvice("最小宽度", `≥ ${config.minWidth} px`, `${width} px`);
+    if (config.minHeight && height < config.minHeight) addAdvice("最小高度", `≥ ${config.minHeight} px`, `${height} px`);
+    if (config.maxWidth && width > config.maxWidth) addAdvice("最大宽度", `≤ ${config.maxWidth} px`, `${width} px`);
+    if (config.maxHeight && height > config.maxHeight) addAdvice("最大高度", `≤ ${config.maxHeight} px`, `${height} px`);
   }
-  if (config.targetRatio && width && Math.abs(ratio - config.targetRatio) / config.targetRatio > config.ratioTolerance / 100) advice.push("图片比例未达到要求");
-  if (config.minSize && file.size < config.minSize * 1024) advice.push(`文件小于 ${config.minSize} KB`);
-  if (config.maxSize && file.size > config.maxSize * 1024 * 1024) advice.push(`文件超过 ${config.maxSize} MB`);
-  if (config.formats.length && !config.formats.includes(extension)) advice.push(`格式 ${extension.toUpperCase()} 不在允许范围内`);
-  if (config.checkNaming && hasOddName) advice.push("文件名包含空格或特殊符号");
-  if (config.checkNaming && duplicateNames.has(file.name.toLowerCase())) advice.push("存在同名文件");
-  if (config.namePrefix && !file.name.toLowerCase().startsWith(config.namePrefix.toLowerCase())) advice.push(`文件名未以“${config.namePrefix}”开头`);
-  return { issues, advice };
+  if (config.targetRatio && width && Math.abs(ratio - config.targetRatio) / config.targetRatio > config.ratioTolerance / 100) addAdvice("目标比例", `${getTargetRatioLabel(config)}（容差 ${config.ratioTolerance}%）`, `${ratio.toFixed(2)}:1`);
+  if (config.minSize && file.size < config.minSize * 1024) addAdvice("最小体积", `≥ ${config.minSize} KB`, formatFileSize(file.size));
+  if (config.maxSize && file.size > config.maxSize * 1024 * 1024) addAdvice("最大体积", `≤ ${config.maxSize} MB`, formatFileSize(file.size));
+  if (config.formats.length && !config.formats.includes(extension)) addAdvice("允许格式", config.formats.map(format => format.toUpperCase()).join("、"), extension.toUpperCase());
+  if (config.checkNaming && hasOddName) addAdvice("文件名规范", "不含空格和特殊符号", file.name);
+  if (config.checkNaming && duplicateNames.has(file.name.toLowerCase())) addAdvice("文件名重复", "文件名唯一", file.name);
+  if (config.namePrefix && !file.name.toLowerCase().startsWith(config.namePrefix.toLowerCase())) addAdvice("文件名前缀", `以“${config.namePrefix}”开头`, file.name);
+  return { issues, advice, details };
 }
 
-function itemHtml(item, level, detail) {
+function itemHtml(item, level) {
   const tag = level === "required" ? "需处理" : level === "advice" ? "建议检查" : "通过";
   const relativePath = getFilePath(item.file);
   const copyValue = relativePath || item.file.name;
   const pathMarkup = relativePath ? `<div class="result-path" title="${escapeHtml(copyValue)}">${escapeHtml(copyValue)}</div>` : "";
   const copyMarkup = relativePath ? `<button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制相对路径">复制路径</button>` : "";
-  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}<div class="result-detail">${escapeHtml(detail)}</div></div><div class="result-actions">${copyMarkup}<span class="result-tag ${level}">${tag}</span></div></div>`;
+  const detailMarkup = level === "pass" ? "符合当前检查规则" : `发现 ${item.details.length} 个${tag}项`;
+  const detailButton = level === "pass" ? "" : `<button class="detail-button" type="button" data-detail-id="${item.id}">查看详情</button>`;
+  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}<div class="result-detail">${detailMarkup}</div></div><div class="result-actions">${copyMarkup}${detailButton}<span class="result-tag ${level}">${tag}</span></div></div>`;
+}
+
+function openIssueDetails(item) {
+  const filePath = getFilePath(item.file) || item.file.name;
+  issueDetailFile.textContent = filePath;
+  issueDetailList.innerHTML = item.details.map(detail => `<div class="issue-detail-row ${detail.level}"><div class="issue-detail-rule">${escapeHtml(detail.rule)}</div><div class="issue-detail-values"><span>要求：${escapeHtml(detail.expected)}</span><span>实际：${escapeHtml(detail.actual)}</span></div></div>`).join("");
+  openModal(issueDetailModal);
 }
 
 async function inspect(files) {
@@ -202,13 +236,15 @@ async function inspect(files) {
   imageFiles.forEach(file => nameCounts.set(file.name.toLowerCase(), (nameCounts.get(file.name.toLowerCase()) || 0) + 1));
   const duplicateNames = new Set([...nameCounts].filter(([, count]) => count > 1).map(([name]) => name));
   const inspected = await Promise.all(imageFiles.map(async file => ({ file, ...(classify(file, await loadImageDimensions(file), duplicateNames)) })));
+  inspected.forEach((item, index) => { item.id = String(index); });
+  detailItems = new Map(inspected.map(item => [item.id, item]));
   const required = inspected.filter(item => item.issues.length);
   const advice = inspected.filter(item => !item.issues.length && item.advice.length);
   const passed = inspected.filter(item => !item.issues.length && !item.advice.length);
   const sections = [];
-  if (required.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot required"></i>需处理 ${required.length}</div>${required.map(item => itemHtml(item, "required", item.issues.join("；"))).join("")}</div>`);
-  if (advice.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot advice"></i>建议检查 ${advice.length}</div>${advice.map(item => itemHtml(item, "advice", item.advice.join("；"))).join("")}</div>`);
-  if (passed.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot pass"></i>暂未发现问题 ${passed.length}</div>${passed.slice(0, 5).map(item => itemHtml(item, "pass", "符合当前检查规则")).join("")}${passed.length > 5 ? `<div class="result-detail">另有 ${passed.length - 5} 个图片符合当前检查规则</div>` : ""}</div>`);
+  if (required.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot required"></i>需处理 ${required.length}</div>${required.map(item => itemHtml(item, "required")).join("")}</div>`);
+  if (advice.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot advice"></i>建议检查 ${advice.length}</div>${advice.map(item => itemHtml(item, "advice")).join("")}</div>`);
+  if (passed.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot pass"></i>暂未发现问题 ${passed.length}</div>${passed.slice(0, 5).map(item => itemHtml(item, "pass")).join("")}${passed.length > 5 ? `<div class="result-detail">另有 ${passed.length - 5} 个图片符合当前检查规则</div>` : ""}</div>`);
   emptyResult.hidden = true;
   workspace.classList.add("has-results");
   dropTitle.textContent = "继续拖拽或选择图片";
@@ -301,6 +337,12 @@ document.querySelector("#feedback-form").addEventListener("submit", event => {
   feedbackModal.close();
 });
 resultList.addEventListener("click", async event => {
+  const detailButton = event.target.closest("[data-detail-id]");
+  if (detailButton) {
+    const item = detailItems.get(detailButton.dataset.detailId);
+    if (item) openIssueDetails(item);
+    return;
+  }
   const button = event.target.closest("[data-copy]");
   if (!button) return;
   const value = button.dataset.copy;

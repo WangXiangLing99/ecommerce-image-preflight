@@ -90,6 +90,8 @@ main { width: 100%; height: calc(100dvh - 64px); margin: 0 auto; padding: 30px 3
 .icon-button { background: #edf0ea; }
 .icon-button:hover { background: #e0e6dc; }
 .feedback-modal select, .feedback-modal textarea { border-color: #cbd3c5; background: #fff; }
+.detail-button { border: 0; border-radius: 5px; padding: 3px 7px; color: #8a5800; background: #fff1d8; font-size: 12px; font-weight: 750; white-space: nowrap; }.detail-button:hover { color: #684200; background: #ffe5b5; }
+.issue-detail-body { padding: 16px 24px 24px; }.issue-detail-file { margin: 0; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 6px; padding: 9px 10px; color: #527239; background: #f7faf3; font-family: Consolas, "Microsoft YaHei UI", monospace; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }.issue-detail-list { max-height: min(380px, 48dvh); margin-top: 12px; overflow-y: auto; }.issue-detail-row { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line-soft); }.issue-detail-rule { color: var(--ink); font-size: 14px; font-weight: 800; }.issue-detail-values { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }.issue-detail-values span:last-child { color: #9a6200; }.issue-detail-row.required .issue-detail-values span:last-child { color: #bd3930; }
 .dropzone.is-dragging { border-color: #7faa32; background: #eef7df; box-shadow: inset 0 0 0 2px rgb(167 216 78 / .22); }
 .dropzone.is-dragging .drop-graphic { transform: translateY(-4px); }
 .drop-hint { margin: -8px 0 16px; color: var(--muted); font-size: 13px; }
