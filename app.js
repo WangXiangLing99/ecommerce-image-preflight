@@ -201,12 +201,12 @@ function classify(file, dimensions, duplicateNames) {
 }
 
 function itemHtml(item, level) {
-  const tag = level === "required" ? "需处理" : level === "advice" ? "建议检查" : "通过";
+  const tag = level === "required" ? "无法检查" : level === "advice" ? "不符合规则" : "通过";
   const relativePath = getFilePath(item.file);
   const copyValue = relativePath || item.file.name;
   const pathMarkup = relativePath ? `<div class="result-path" title="${escapeHtml(copyValue)}">${escapeHtml(copyValue)}</div>` : "";
   const copyMarkup = relativePath ? `<button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制相对路径">复制路径</button>` : "";
-  const detailMarkup = level === "pass" ? "符合当前检查规则" : `发现 ${item.details.length} 个${tag}项`;
+  const detailMarkup = level === "pass" ? "符合当前检查规则" : level === "advice" ? `不符合检查规则 · ${item.details.length} 项` : `无法检查 · ${item.details.length} 项`;
   const detailButton = level === "pass" ? "" : `<button class="detail-button" type="button" data-detail-id="${item.id}">查看详情</button>`;
   return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}<div class="result-detail">${detailMarkup}</div></div><div class="result-actions">${copyMarkup}${detailButton}<span class="result-tag ${level}">${tag}</span></div></div>`;
 }
@@ -243,7 +243,7 @@ async function inspect(files) {
   const passed = inspected.filter(item => !item.issues.length && !item.advice.length);
   const sections = [];
   if (required.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot required"></i>需处理 ${required.length}</div>${required.map(item => itemHtml(item, "required")).join("")}</div>`);
-  if (advice.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot advice"></i>建议检查 ${advice.length}</div>${advice.map(item => itemHtml(item, "advice")).join("")}</div>`);
+  if (advice.length) sections.push(`<div class="result-group"><div class="group-title advice-title"><i class="group-dot advice"></i>不符合检查规则 ${advice.length}</div>${advice.map(item => itemHtml(item, "advice")).join("")}</div>`);
   if (passed.length) sections.push(`<div class="result-group"><div class="group-title"><i class="group-dot pass"></i>暂未发现问题 ${passed.length}</div>${passed.slice(0, 5).map(item => itemHtml(item, "pass")).join("")}${passed.length > 5 ? `<div class="result-detail">另有 ${passed.length - 5} 个图片符合当前检查规则</div>` : ""}</div>`);
   emptyResult.hidden = true;
   workspace.classList.add("has-results");
@@ -253,7 +253,7 @@ async function inspect(files) {
   resultList.innerHTML = sections.join("");
   resultTitle.textContent = "检查完成";
   resultCount.textContent = `${imageFiles.length} 个图片`;
-  summary.textContent = required.length ? `发现 ${required.length} 个需要处理的问题` : advice.length ? `发现 ${advice.length} 个建议检查项` : "当前检查规则下全部通过";
+  summary.textContent = required.length ? `发现 ${required.length} 个无法检查的图片` : advice.length ? `发现 ${advice.length} 个不符合检查规则的图片` : "当前检查规则下全部通过";
 }
 
 function acceptFiles(files) { currentFiles = [...files]; inspect(currentFiles); }
