@@ -82,7 +82,7 @@ async function inspect(files) {
   const imageFiles = [...files].filter(isImage);
   if (!imageFiles.length) {
     workspace.classList.remove("has-results");
-    dropTitle.textContent = "拖入图片文件夹";
+    dropTitle.textContent = "选择图片文件夹";
     resultTitle.textContent = "没有找到可读取的图片";
     resultCount.textContent = "0 个图片";
     emptyResult.hidden = false;
@@ -164,9 +164,7 @@ folderInput.addEventListener("change", event => acceptFiles(event.target.files))
 fileInput.addEventListener("change", event => acceptFiles(event.target.files));
 dropzone.addEventListener("click", () => folderInput.click());
 dropzone.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); folderInput.click(); } });
-["dragenter", "dragover"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.add("dragging"); }));
-["dragleave", "drop"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.remove("dragging"); }));
-dropzone.addEventListener("drop", event => acceptFiles(event.dataTransfer.files));
+["dragover", "drop"].forEach(name => document.addEventListener(name, event => event.preventDefault()));
 ["#feedback-trigger", "#feedback-from-result"].forEach(selector => document.querySelector(selector).addEventListener("click", () => openModal(feedbackModal)));
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector(`#${button.dataset.close}`).close()));
 document.querySelector("#feedback-form").addEventListener("submit", event => {
