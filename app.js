@@ -86,7 +86,9 @@ function classify(file, dimensions, duplicateNames) {
 function itemHtml(item, level, detail) {
   const tag = level === "required" ? "需处理" : level === "advice" ? "建议检查" : "通过";
   const copyValue = item.file.webkitRelativePath || item.file.name;
-  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div><div class="result-detail">${escapeHtml(detail)}</div></div><div class="result-actions"><button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制文件名或相对位置">复制名称</button><span class="result-tag ${level}">${tag}</span></div></div>`;
+  const pathMarkup = item.file.webkitRelativePath ? `<div class="result-path" title="${escapeHtml(copyValue)}">${escapeHtml(copyValue)}</div>` : "";
+  const copyMarkup = item.file.webkitRelativePath ? `<button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制相对路径">复制路径</button>` : "";
+  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}<div class="result-detail">${escapeHtml(detail)}</div></div><div class="result-actions">${copyMarkup}<span class="result-tag ${level}">${tag}</span></div></div>`;
 }
 
 async function inspect(files) {
@@ -160,10 +162,10 @@ resultList.addEventListener("click", async event => {
   try {
     await navigator.clipboard.writeText(value);
     button.textContent = "已复制";
-    window.setTimeout(() => { button.textContent = "复制名称"; }, 1400);
+    window.setTimeout(() => { button.textContent = "复制路径"; }, 1400);
   } catch {
     button.textContent = "复制失败";
-    window.setTimeout(() => { button.textContent = "复制名称"; }, 1400);
+    window.setTimeout(() => { button.textContent = "复制路径"; }, 1400);
   }
 });
 renderRules();
