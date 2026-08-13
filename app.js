@@ -279,8 +279,6 @@ customForm.addEventListener("change", saveCustomRules);
 document.querySelector("#folder-button").addEventListener("click", event => { event.stopPropagation(); chooseFolder(); });
 document.querySelector("#file-button").addEventListener("click", event => { event.stopPropagation(); fileInput.click(); });
 fileInput.addEventListener("change", event => acceptFiles(event.target.files));
-dropzone.addEventListener("click", chooseFolder);
-dropzone.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); chooseFolder(); } });
 ["dragenter", "dragover"].forEach(name => dropzone.addEventListener(name, event => {
   event.preventDefault();
   event.stopPropagation();
