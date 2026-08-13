@@ -13,32 +13,27 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span>图检</span>
       </a>
-      <div class="header-note">电商商品图上传前检查</div>
       <button class="text-button" id="feedback-trigger" type="button">参与内测</button>
     </header>
 
     <main id="top">
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">上传前，先排除返工</p>
-        <h1 id="page-title">一整个素材文件夹<br />也能快速检查。</h1>
-        <p class="intro-copy">找出图片的尺寸、比例、格式、体积和命名问题。<strong>文件只在你的浏览器中读取，不会上传。</strong></p>
+        <h1 id="page-title">上传前，先查一遍。</h1>
+        <p class="intro-copy">拖入图片文件夹，找出尺寸、比例、体积和命名问题。</p>
       </section>
 
       <section class="workspace" aria-label="图片检查体验区">
         <div class="workspace-heading">
           <div>
-            <h2>体验检查</h2>
-            <p>这是一版内测原型，用真实文件试试你最在意的规则。</p>
+            <h2>检查图片</h2>
           </div>
-          <div class="privacy-note">本地读取 · 不保存文件</div>
         </div>
 
         <div class="preset-bar" role="group" aria-label="选择业务场景">
-          <span>检查场景</span>
           <button class="preset active" data-preset="product" type="button">商品主图</button>
           <button class="preset" data-preset="detail" type="button">商品详情页</button>
           <button class="preset" data-preset="custom" type="button">通用素材交付</button>
-          <button class="rules-button" id="rules-trigger" type="button">查看示例规则</button>
+          <button class="rules-button" id="rules-trigger" type="button">规则</button>
         </div>
 
         <div class="checker-grid">
@@ -48,26 +43,23 @@
             <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择图片文件夹或图片文件">
               <div class="drop-graphic" aria-hidden="true"><span></span><span></span><span></span></div>
               <h3>拖入图片文件夹</h3>
-              <p>会读取子文件夹内的图片，也可以选择单个图片。</p>
               <div class="drop-actions">
                 <button class="primary-button" id="folder-button" type="button">选择文件夹</button>
                 <button class="secondary-button" id="file-button" type="button">选择图片</button>
               </div>
             </div>
-            <p class="import-footnote">支持 JPG、PNG、WEBP、GIF、AVIF 等浏览器可识别图片格式。</p>
           </section>
 
           <section class="result-panel" aria-live="polite" aria-label="检查结果">
             <div class="result-heading">
               <div>
                 <span class="result-label">检查结果</span>
-                <h3 id="result-title">先导入一组商品图</h3>
+                <h3 id="result-title">等待导入</h3>
               </div>
               <span class="result-count" id="result-count">等待文件</span>
             </div>
             <div class="empty-result" id="empty-result">
               <div class="empty-lines" aria-hidden="true"><i></i><i></i><i></i></div>
-              <p>导入后会在这里按“需处理”和“建议检查”分开显示。</p>
             </div>
             <div class="result-list" id="result-list" hidden></div>
             <div class="result-footer" id="result-footer" hidden>
@@ -78,22 +70,11 @@
         </div>
       </section>
 
-      <section class="validation-section" aria-labelledby="validation-title">
-        <div>
-          <p class="eyebrow">正在验证需求</p>
-          <h2 id="validation-title">你平时在哪一步<br />最容易返工？</h2>
-        </div>
-        <div class="validation-content">
-          <p>这不是正式收费产品。我们正在收集真实上传或交付流程，优先实现最常被提到的检查规则。</p>
-          <button class="primary-button large-button" id="feedback-trigger-secondary" type="button">留下你的使用场景</button>
-          <p class="validation-footnote">不需要注册。反馈会通过你本地邮件客户端发送。</p>
-        </div>
-      </section>
     </main>
 
     <footer>
-      <span>图检 · 电商素材上传前检查原型</span>
-      <span>所有文件均在当前浏览器内处理</span>
+      <span>图检</span>
+      <span>文件仅在当前浏览器内处理</span>
     </footer>
 
     <dialog class="modal" id="rules-modal" aria-labelledby="rules-title">

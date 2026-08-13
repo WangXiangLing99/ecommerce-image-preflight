@@ -135,7 +135,7 @@ dropzone.addEventListener("keydown", event => { if (event.key === "Enter" || eve
 ["dragleave", "drop"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.remove("dragging"); }));
 dropzone.addEventListener("drop", event => acceptFiles(event.dataTransfer.files));
 document.querySelector("#rules-trigger").addEventListener("click", () => { renderRules(); openModal(rulesModal); });
-["#feedback-trigger", "#feedback-trigger-secondary", "#feedback-from-result"].forEach(selector => document.querySelector(selector).addEventListener("click", () => openModal(feedbackModal)));
+["#feedback-trigger", "#feedback-from-result"].forEach(selector => document.querySelector(selector).addEventListener("click", () => openModal(feedbackModal)));
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector(`#${button.dataset.close}`).close()));
 document.querySelector("#feedback-form").addEventListener("submit", event => {
   event.preventDefault();
