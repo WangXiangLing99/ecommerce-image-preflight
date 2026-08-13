@@ -85,7 +85,8 @@ function classify(file, dimensions, duplicateNames) {
 
 function itemHtml(item, level, detail) {
   const tag = level === "required" ? "需处理" : level === "advice" ? "建议检查" : "通过";
-  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</div><div class="result-detail">${escapeHtml(detail)}</div></div><span class="result-tag ${level}">${tag}</span></div>`;
+  const copyValue = item.file.webkitRelativePath || item.file.name;
+  return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div><div class="result-detail">${escapeHtml(detail)}</div></div><div class="result-actions"><button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制文件名或相对位置">复制名称</button><span class="result-tag ${level}">${tag}</span></div></div>`;
 }
 
 async function inspect(files) {
@@ -151,5 +152,18 @@ document.querySelector("#feedback-form").addEventListener("submit", event => {
   const body = encodeURIComponent(`使用场景：${scene}\n\n希望解决的问题：\n${message}\n\n我同意后续联系我参与内测。`);
   window.location.href = `mailto:1076982049@qq.com?subject=${subject}&body=${body}`;
   feedbackModal.close();
+});
+resultList.addEventListener("click", async event => {
+  const button = event.target.closest("[data-copy]");
+  if (!button) return;
+  const value = button.dataset.copy;
+  try {
+    await navigator.clipboard.writeText(value);
+    button.textContent = "已复制";
+    window.setTimeout(() => { button.textContent = "复制名称"; }, 1400);
+  } catch {
+    button.textContent = "复制失败";
+    window.setTimeout(() => { button.textContent = "复制名称"; }, 1400);
+  }
 });
 renderRules();
