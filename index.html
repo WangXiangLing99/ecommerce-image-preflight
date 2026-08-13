@@ -13,20 +13,17 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span>图检</span>
       </a>
-      <button class="text-button" id="feedback-trigger" type="button">参与内测</button>
+      <div class="header-actions"><span>本地处理</span><button class="text-button" id="feedback-trigger" type="button">反馈</button></div>
     </header>
 
     <main id="top">
-      <section class="intro" aria-labelledby="page-title">
-        <h1 id="page-title">上传前，先查一遍。</h1>
-        <p class="intro-copy">拖入图片文件夹，找出尺寸、比例、体积和命名问题。</p>
-      </section>
-
       <section class="workspace" aria-label="图片检查体验区">
         <div class="workspace-heading">
           <div>
-            <h2>检查图片</h2>
+            <p class="section-kicker">图片检查</p>
+            <h1 id="page-title">上传前检查图片</h1>
           </div>
+          <p class="workspace-note">规则自动保存，文件不会离开当前浏览器。</p>
         </div>
 
         <div class="workspace-body">
@@ -84,11 +81,6 @@
       </section>
 
     </main>
-
-    <footer>
-      <span>图检</span>
-      <span>文件仅在当前浏览器内处理</span>
-    </footer>
 
     <dialog class="modal feedback-modal" id="feedback-modal" aria-labelledby="feedback-title">
       <div class="modal-header"><h2 id="feedback-title">留下你的使用场景</h2><button class="icon-button" data-close="feedback-modal" type="button" aria-label="关闭">×</button></div>
