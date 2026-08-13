@@ -1,7 +1,7 @@
 let currentFiles = [];
+const filePaths = new WeakMap();
 const defaultCustomRules = { minWidth: 800, minHeight: 800, ratio: "any", ratioValue: "", maxSize: 5, formats: ["jpg", "jpeg", "png", "webp"] };
 let customRules = loadCustomRules();
-const folderInput = document.querySelector("#folder-input");
 const fileInput = document.querySelector("#file-input");
 const dropzone = document.querySelector("#dropzone");
 const emptyResult = document.querySelector("#empty-result");
@@ -41,6 +41,37 @@ function getCheckConfig() {
 }
 
 function isImage(file) { return file.type.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|avif|bmp)$/i.test(file.name); }
+function getFilePath(file) { return filePaths.get(file) || file.webkitRelativePath || ""; }
+
+async function readFolder(handle, path = handle.name) {
+  const files = [];
+  for await (const entry of handle.values()) {
+    const entryPath = `${path}/${entry.name}`;
+    if (entry.kind === "file") {
+      const file = await entry.getFile();
+      filePaths.set(file, entryPath);
+      files.push(file);
+    } else if (entry.kind === "directory") {
+      files.push(...await readFolder(entry, entryPath));
+    }
+  }
+  return files;
+}
+
+async function chooseFolder() {
+  if (!("showDirectoryPicker" in window)) {
+    dropTitle.textContent = "请使用 Chrome 选择文件夹";
+    return;
+  }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: "read" });
+    dropTitle.textContent = "正在读取文件夹…";
+    const files = await readFolder(handle);
+    acceptFiles(files);
+  } catch (error) {
+    if (error.name !== "AbortError") dropTitle.textContent = "无法读取该文件夹";
+  }
+}
 function loadImageDimensions(file) {
   return new Promise(resolve => {
     const image = new Image();
@@ -72,9 +103,10 @@ function classify(file, dimensions, duplicateNames) {
 
 function itemHtml(item, level, detail) {
   const tag = level === "required" ? "需处理" : level === "advice" ? "建议检查" : "通过";
-  const copyValue = item.file.webkitRelativePath || item.file.name;
-  const pathMarkup = item.file.webkitRelativePath ? `<div class="result-path" title="${escapeHtml(copyValue)}">${escapeHtml(copyValue)}</div>` : "";
-  const copyMarkup = item.file.webkitRelativePath ? `<button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制相对路径">复制路径</button>` : "";
+  const relativePath = getFilePath(item.file);
+  const copyValue = relativePath || item.file.name;
+  const pathMarkup = relativePath ? `<div class="result-path" title="${escapeHtml(copyValue)}">${escapeHtml(copyValue)}</div>` : "";
+  const copyMarkup = relativePath ? `<button class="copy-button" type="button" data-copy="${escapeHtml(copyValue)}" title="复制相对路径">复制路径</button>` : "";
   return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}<div class="result-detail">${escapeHtml(detail)}</div></div><div class="result-actions">${copyMarkup}<span class="result-tag ${level}">${tag}</span></div></div>`;
 }
 
@@ -158,12 +190,11 @@ customRatio.addEventListener("change", () => {
 customForm.addEventListener("submit", event => event.preventDefault());
 customForm.addEventListener("input", saveCustomRules);
 customForm.addEventListener("change", saveCustomRules);
-document.querySelector("#folder-button").addEventListener("click", event => { event.stopPropagation(); folderInput.click(); });
+document.querySelector("#folder-button").addEventListener("click", event => { event.stopPropagation(); chooseFolder(); });
 document.querySelector("#file-button").addEventListener("click", event => { event.stopPropagation(); fileInput.click(); });
-folderInput.addEventListener("change", event => acceptFiles(event.target.files));
 fileInput.addEventListener("change", event => acceptFiles(event.target.files));
-dropzone.addEventListener("click", () => folderInput.click());
-dropzone.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); folderInput.click(); } });
+dropzone.addEventListener("click", chooseFolder);
+dropzone.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); chooseFolder(); } });
 ["dragover", "drop"].forEach(name => document.addEventListener(name, event => event.preventDefault()));
 ["#feedback-trigger", "#feedback-from-result"].forEach(selector => document.querySelector(selector).addEventListener("click", () => openModal(feedbackModal)));
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector(`#${button.dataset.close}`).close()));
