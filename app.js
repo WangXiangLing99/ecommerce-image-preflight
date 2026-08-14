@@ -433,14 +433,28 @@ customRatio.addEventListener("change", () => {
   customRatioValueWrap.hidden = customRatio.value !== "custom";
   saveCustomRules();
 });
-document.querySelector("#custom-formats").addEventListener("input", event => {
-  const input = event.currentTarget;
+const customFormatsInput = document.querySelector("#custom-formats");
+
+function normalizeFormatSeparators(input) {
   const normalized = input.value.replace(/；/g, ";");
-  if (normalized === input.value) return;
+  if (normalized === input.value) return false;
   const selectionStart = input.selectionStart;
   const selectionEnd = input.selectionEnd;
   input.value = normalized;
   input.setSelectionRange(selectionStart, selectionEnd);
+  return true;
+}
+
+customFormatsInput.addEventListener("beforeinput", event => {
+  if (event.isComposing || !event.data?.includes("；")) return;
+  event.preventDefault();
+  customFormatsInput.setRangeText(event.data.replace(/；/g, ";"), customFormatsInput.selectionStart, customFormatsInput.selectionEnd, "end");
+  customFormatsInput.dispatchEvent(new Event("input", { bubbles: true }));
+});
+customFormatsInput.addEventListener("compositionend", () => {
+  window.setTimeout(() => {
+    if (normalizeFormatSeparators(customFormatsInput)) customFormatsInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }, 0);
 });
 customForm.addEventListener("submit", event => event.preventDefault());
 customForm.addEventListener("input", saveCustomRules);
