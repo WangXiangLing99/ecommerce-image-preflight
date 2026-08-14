@@ -2,6 +2,7 @@ let currentFiles = [];
 let detailItems = new Map();
 let activeResultTab = "";
 let hasRuleConfigurationError = false;
+let isFeedbackSubmitting = false;
 const filePaths = new WeakMap();
 const defaultCustomRules = {
   minWidth: 0,
@@ -27,6 +28,7 @@ const resultList = document.querySelector("#result-list");
 const resultCount = document.querySelector("#result-count");
 const pendingConfig = document.querySelector("#pending-config");
 const feedbackModal = document.querySelector("#feedback-modal");
+const feedbackSuccessModal = document.querySelector("#feedback-success-modal");
 const feedbackTrigger = document.querySelector("#feedback-trigger");
 const feedbackForm = document.querySelector("#feedback-form");
 const feedbackMessage = document.querySelector("#feedback-message");
@@ -64,6 +66,10 @@ function setFeedbackStatus(message, tone = "success") {
   feedbackStatus.textContent = message;
   feedbackStatus.classList.toggle("is-error", tone === "error");
   feedbackStatus.hidden = false;
+}
+
+function updateFeedbackSubmitState() {
+  feedbackSubmit.disabled = isFeedbackSubmitting || !feedbackMessage.value.trim();
 }
 
 function loadCustomRules() {
@@ -506,19 +512,24 @@ dropzone.addEventListener("drop", handleDrop);
 feedbackTrigger.addEventListener("click", () => {
   feedbackStatus.hidden = true;
   feedbackStatus.classList.remove("is-error");
+  updateFeedbackSubmitState();
   openModal(feedbackModal);
 });
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector(`#${button.dataset.close}`).close()));
+feedbackMessage.addEventListener("input", updateFeedbackSubmitState);
 feedbackForm.addEventListener("submit", async event => {
   event.preventDefault();
+  if (isFeedbackSubmitting) return;
   const scene = document.querySelector("#feedback-scene").value;
   const message = feedbackMessage.value.trim();
   if (!message) {
     setFeedbackStatus("请补充你希望解决的问题。", "error");
     feedbackMessage.focus();
+    updateFeedbackSubmitState();
     return;
   }
-  feedbackSubmit.disabled = true;
+  isFeedbackSubmitting = true;
+  updateFeedbackSubmitState();
   feedbackSubmit.textContent = "提交中…";
   feedbackStatus.hidden = true;
   try {
@@ -530,11 +541,13 @@ feedbackForm.addEventListener("submit", async event => {
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) throw new Error("Feedback request failed");
     feedbackForm.reset();
-    setFeedbackStatus("已提交，感谢你的反馈。", "success");
+    feedbackModal.close();
+    openModal(feedbackSuccessModal);
   } catch {
     setFeedbackStatus("提交失败，请稍后重试。", "error");
   } finally {
-    feedbackSubmit.disabled = false;
+    isFeedbackSubmitting = false;
+    updateFeedbackSubmitState();
     feedbackSubmit.textContent = "提交反馈";
   }
 });
@@ -578,3 +591,4 @@ async function copyPath(button) {
 issueDetailCopy.addEventListener("click", () => copyPath(issueDetailCopy));
 fillCustomForm();
 saveCustomRules();
+updateFeedbackSubmitState();

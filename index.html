@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="电商商品图上传前检查，快速找出尺寸、比例、格式、体积和命名问题。" />
     <title>图检 - 商品图上传前检查</title>
-    <link rel="stylesheet" href="styles.css?v=20260814-11" />
+    <link rel="stylesheet" href="styles.css?v=20260814-12" />
   </head>
   <body>
     <header class="site-header">
@@ -131,8 +131,14 @@
           <textarea id="feedback-message" rows="4" maxlength="1200" required placeholder="例如：图片尺寸总是不对、主图漏放、文件命名很乱……"></textarea>
         </label>
         <p class="feedback-status" id="feedback-status" role="status" hidden></p>
-        <div class="modal-actions"><button class="secondary-button" data-close="feedback-modal" type="button">暂不反馈</button><button class="primary-button" id="feedback-submit" type="submit">提交反馈</button></div>
+        <div class="modal-actions"><button class="secondary-button" data-close="feedback-modal" type="button">暂不反馈</button><button class="primary-button" id="feedback-submit" type="submit" disabled>提交反馈</button></div>
       </form>
+    </dialog>
+
+    <dialog class="modal feedback-success-modal" id="feedback-success-modal" aria-labelledby="feedback-success-title">
+      <div class="modal-header"><h2 id="feedback-success-title">反馈已提交</h2><button class="icon-button" data-close="feedback-success-modal" type="button" aria-label="关闭">×</button></div>
+      <div class="feedback-success-body"><span class="success-mark" aria-hidden="true"></span><p>感谢你的反馈。我们会据此优化图片检查规则和使用体验。</p></div>
+      <div class="feedback-success-actions"><button class="primary-button" data-close="feedback-success-modal" type="button">知道了</button></div>
     </dialog>
 
     <dialog class="modal issue-detail-modal" id="issue-detail-modal" aria-labelledby="issue-detail-title">
@@ -143,6 +149,6 @@
       </div>
     </dialog>
 
-    <script src="app.js?v=20260814-9"></script>
+    <script src="app.js?v=20260814-10"></script>
   </body>
 </html>

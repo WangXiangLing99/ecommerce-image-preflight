@@ -37,11 +37,12 @@ python -m http.server 5175
 首次运行时，在另一个终端依次执行：
 
 ```powershell
+nvm use 23.11.1
 npx wrangler d1 migrations apply FEEDBACK_DB --local --persist-to .wrangler/state
 npx wrangler pages dev . --port 5176 --persist-to .wrangler/state
 ```
 
-第一个命令出现确认提示时输入 `y`。然后访问 `http://127.0.0.1:5176`。这个命令会运行 `functions/api/feedback.js`，并把本地提交写入 `.wrangler/state` 中的本地 D1；不要再用 `python -m http.server` 测试反馈提交。
+`nvm use 23.11.1` 会切换到 Wrangler 所需的 Node 版本。第二个命令出现确认提示时输入 `y`。然后访问 `http://127.0.0.1:5176`。这个命令会运行 `functions/api/feedback.js`，并把本地提交写入 `.wrangler/state` 中的本地 D1；不要再用 `python -m http.server` 测试反馈提交。
 
 ## 需求验证标准
 
