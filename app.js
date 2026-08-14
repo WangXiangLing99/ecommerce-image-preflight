@@ -329,7 +329,7 @@ function fillCustomForm() {
 }
 
 function parseFormats(value) {
-  const tokens = value.trim().split(/[\s,，、;；]+/).map(token => token.trim().replace(/^\./, "")).filter(Boolean);
+  const tokens = value.trim().split(/[;；]+/).map(token => token.trim().replace(/^\./, "")).filter(Boolean);
   const invalid = tokens.filter(token => !/^[a-z0-9]+$/i.test(token));
   return { formats: [...new Set(tokens.filter(token => /^[a-z0-9]+$/i.test(token)).map(token => token.toLowerCase()))], invalid };
 }
@@ -373,7 +373,7 @@ function saveCustomRules() {
   if (minHeight && maxHeight && minHeight > maxHeight) addError("最大高度不能小于最小高度。", "custom-max-height", "custom-min-height", "custom-max-height");
   if (minSize && maxSize && sizeToBytes(minSize, minSizeUnit) > sizeToBytes(maxSize, maxSizeUnit)) addError("最大体积不能小于最小体积。", "custom-max-size", "custom-min-size", "custom-min-size-unit", "custom-max-size", "custom-max-size-unit");
   if (customRatio.value === "custom" && ratioValue && !parseRatio(ratioValue)) addError("请输入例如 4:3 或 1.33。", "custom-ratio-value", "custom-ratio-value");
-  if (invalidFormats.length) addError("仅填写扩展名，并用逗号、顿号或空格分隔。", "custom-formats", "custom-formats");
+  if (invalidFormats.length) addError("仅填写扩展名，并用分号分隔。", "custom-formats", "custom-formats");
   if (fieldErrors.length) {
     showRuleValidation(fieldErrors, invalidFieldIds);
     return false;
