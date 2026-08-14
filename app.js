@@ -32,6 +32,7 @@ const feedbackSuccessModal = document.querySelector("#feedback-success-modal");
 const feedbackTrigger = document.querySelector("#feedback-trigger");
 const feedbackForm = document.querySelector("#feedback-form");
 const feedbackMessage = document.querySelector("#feedback-message");
+const feedbackMessageError = document.querySelector("#feedback-message-error");
 const feedbackStatus = document.querySelector("#feedback-status");
 const feedbackSubmit = document.querySelector("#feedback-submit");
 const issueDetailModal = document.querySelector("#issue-detail-modal");
@@ -69,7 +70,10 @@ function setFeedbackStatus(message, tone = "success") {
 }
 
 function updateFeedbackSubmitState() {
-  feedbackSubmit.disabled = isFeedbackSubmitting || !feedbackMessage.value.trim();
+  const hasMessage = Boolean(feedbackMessage.value.trim());
+  feedbackSubmit.disabled = isFeedbackSubmitting || !hasMessage;
+  feedbackMessageError.hidden = hasMessage;
+  feedbackMessage.setAttribute("aria-invalid", String(!hasMessage));
 }
 
 function loadCustomRules() {
