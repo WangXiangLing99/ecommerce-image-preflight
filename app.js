@@ -26,6 +26,7 @@ const feedbackModal = document.querySelector("#feedback-modal");
 const issueDetailModal = document.querySelector("#issue-detail-modal");
 const issueDetailFile = document.querySelector("#issue-detail-file");
 const issueDetailList = document.querySelector("#issue-detail-list");
+const issueDetailCopy = document.querySelector("#issue-detail-copy");
 const workspace = document.querySelector(".workspace");
 const dropTitle = document.querySelector("#drop-title");
 const customRatio = document.querySelector("#custom-ratio");
@@ -211,6 +212,8 @@ function itemHtml(item, level) {
 function openIssueDetails(item) {
   const filePath = getFilePath(item.file) || item.file.name;
   issueDetailFile.textContent = filePath;
+  issueDetailCopy.dataset.copy = filePath;
+  issueDetailCopy.textContent = "复制路径";
   issueDetailList.innerHTML = item.details.map(detail => `<div class="issue-detail-row ${detail.level}"><div class="issue-detail-rule">${escapeHtml(detail.rule)}</div><div class="issue-detail-values"><span>要求：${escapeHtml(detail.expected)}</span><span>实际：${escapeHtml(detail.actual)}</span></div></div>`).join("");
   openModal(issueDetailModal);
 }
@@ -363,6 +366,10 @@ resultList.addEventListener("click", async event => {
   }
   const button = event.target.closest("[data-copy]");
   if (!button) return;
+  copyPath(button);
+});
+
+async function copyPath(button) {
   const value = button.dataset.copy;
   try {
     await navigator.clipboard.writeText(value);
@@ -372,5 +379,7 @@ resultList.addEventListener("click", async event => {
     button.textContent = "复制失败";
     window.setTimeout(() => { button.textContent = "复制路径"; }, 1400);
   }
-});
+}
+
+issueDetailCopy.addEventListener("click", () => copyPath(issueDetailCopy));
 fillCustomForm();
