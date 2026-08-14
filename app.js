@@ -11,7 +11,9 @@ const defaultCustomRules = {
   ratioValue: "",
   ratioTolerance: 6,
   minSize: 0,
+  minSizeUnit: "KB",
   maxSize: 5,
+  maxSizeUnit: "MB",
   formats: ["jpg", "jpeg", "png", "webp"],
   namePrefix: "",
   checkNaming: false,
@@ -52,9 +54,22 @@ function parseRatio(value) {
   return Number.isFinite(number) && number > 0 ? number : null;
 }
 
+const sizeUnitMultipliers = { KB: 1024, MB: 1024 * 1024, GB: 1024 * 1024 * 1024 };
+
+function sizeToBytes(value, unit) {
+  return value * (sizeUnitMultipliers[unit] || sizeUnitMultipliers.KB);
+}
+
+function formatRuleSize(value, unit) { return `${value} ${unit}`; }
+
 function getCheckConfig() {
   const targetRatio = customRules.ratio === "custom" ? parseRatio(customRules.ratioValue) : Number(customRules.ratio);
-  return { ...customRules, targetRatio: Number.isFinite(targetRatio) ? targetRatio : null };
+  return {
+    ...customRules,
+    minSizeBytes: sizeToBytes(customRules.minSize, customRules.minSizeUnit),
+    maxSizeBytes: sizeToBytes(customRules.maxSize, customRules.maxSizeUnit),
+    targetRatio: Number.isFinite(targetRatio) ? targetRatio : null,
+  };
 }
 
 function formatFileSize(bytes) {
@@ -191,8 +206,8 @@ function classify(file, dimensions, duplicateNames) {
     if (config.maxHeight && height > config.maxHeight) addAdvice("最大高度", `≤ ${config.maxHeight} px`, `${height} px`);
   }
   if (config.targetRatio && width && Math.abs(ratio - config.targetRatio) / config.targetRatio > config.ratioTolerance / 100) addAdvice("目标比例", `${getTargetRatioLabel(config)}（容差 ${config.ratioTolerance}%）`, `${ratio.toFixed(2)}:1`);
-  if (config.minSize && file.size < config.minSize * 1024) addAdvice("最小体积", `≥ ${config.minSize} KB`, formatFileSize(file.size));
-  if (config.maxSize && file.size > config.maxSize * 1024 * 1024) addAdvice("最大体积", `≤ ${config.maxSize} MB`, formatFileSize(file.size));
+  if (config.minSizeBytes && file.size < config.minSizeBytes) addAdvice("最小体积", `≥ ${formatRuleSize(config.minSize, config.minSizeUnit)}`, formatFileSize(file.size));
+  if (config.maxSizeBytes && file.size > config.maxSizeBytes) addAdvice("最大体积", `≤ ${formatRuleSize(config.maxSize, config.maxSizeUnit)}`, formatFileSize(file.size));
   if (config.formats.length && !config.formats.includes(extension)) addAdvice("允许格式", config.formats.map(format => format.toUpperCase()).join("、"), extension.toUpperCase());
   if (config.checkNaming && hasOddName) addAdvice("文件名规范", "不含空格和特殊符号", file.name);
   if (config.checkNaming && duplicateNames.has(file.name.toLowerCase())) addAdvice("文件名重复", "文件名唯一", file.name);
@@ -281,38 +296,72 @@ function fillCustomForm() {
   document.querySelector("#custom-ratio-value").value = customRules.ratioValue;
   document.querySelector("#custom-ratio-tolerance").value = customRules.ratioTolerance;
   document.querySelector("#custom-min-size").value = customRules.minSize || "";
+  document.querySelector("#custom-min-size-unit").value = customRules.minSizeUnit;
   document.querySelector("#custom-max-size").value = customRules.maxSize;
+  document.querySelector("#custom-max-size-unit").value = customRules.maxSizeUnit;
   document.querySelector("#custom-formats").value = customRules.formats.map(format => format.toUpperCase()).join(", ");
   document.querySelector("#custom-name-prefix").value = customRules.namePrefix;
   document.querySelector("#custom-check-naming").checked = customRules.checkNaming;
   customRatioValueWrap.hidden = customRules.ratio !== "custom";
 }
 
+function parseFormats(value) {
+  const tokens = value.trim().split(/[\s,，、;；]+/).map(token => token.trim().replace(/^\./, "")).filter(Boolean);
+  const invalid = tokens.filter(token => !/^[a-z0-9]+$/i.test(token));
+  return { formats: [...new Set(tokens.filter(token => /^[a-z0-9]+$/i.test(token)).map(token => token.toLowerCase()))], invalid };
+}
+
+function showRuleValidation(errors, fieldIds) {
+  const ruleValidation = document.querySelector("#rule-validation");
+  customForm.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
+  fieldIds.forEach(id => document.querySelector(`#${id}`)?.setAttribute("aria-invalid", "true"));
+  ruleValidation.hidden = !errors.length;
+  ruleValidation.innerHTML = errors.map(error => `<p>${escapeHtml(error)}</p>`).join("");
+  ruleSaveState.textContent = errors.length ? "配置有误" : "已自动保存";
+  ruleSaveState.classList.toggle("has-error", errors.length > 0);
+}
+
 function saveCustomRules() {
-  const formats = document.querySelector("#custom-formats").value.split(",").map(value => value.trim().replace(/^\./, "").toLowerCase()).filter(Boolean);
+  const minWidth = Number(document.querySelector("#custom-min-width").value) || 0;
+  const minHeight = Number(document.querySelector("#custom-min-height").value) || 0;
+  const maxWidth = Number(document.querySelector("#custom-max-width").value) || 0;
+  const maxHeight = Number(document.querySelector("#custom-max-height").value) || 0;
+  const minSize = Number(document.querySelector("#custom-min-size").value) || 0;
+  const maxSize = Number(document.querySelector("#custom-max-size").value) || 0;
+  const minSizeUnit = document.querySelector("#custom-min-size-unit").value;
+  const maxSizeUnit = document.querySelector("#custom-max-size-unit").value;
+  const { formats, invalid: invalidFormats } = parseFormats(document.querySelector("#custom-formats").value);
   const ratioValue = document.querySelector("#custom-ratio-value").value.trim();
-  if (customRatio.value === "custom" && !parseRatio(ratioValue)) {
-    ruleSaveState.textContent = "请输入比例，例如 4:3";
-    ruleSaveState.classList.add("has-error");
+  const errors = [];
+  const invalidFieldIds = [];
+  const addError = (message, ...fieldIds) => { errors.push(message); invalidFieldIds.push(...fieldIds); };
+  if (minWidth && maxWidth && minWidth > maxWidth) addError("最小宽度不能大于最大宽度。", "custom-min-width", "custom-max-width");
+  if (minHeight && maxHeight && minHeight > maxHeight) addError("最小高度不能大于最大高度。", "custom-min-height", "custom-max-height");
+  if (minSize && maxSize && sizeToBytes(minSize, minSizeUnit) > sizeToBytes(maxSize, maxSizeUnit)) addError("最小体积不能大于最大体积。", "custom-min-size", "custom-min-size-unit", "custom-max-size", "custom-max-size-unit");
+  if (customRatio.value === "custom" && !parseRatio(ratioValue)) addError("自定义比例请输入例如 4:3 或 1.33。", "custom-ratio-value");
+  if (invalidFormats.length) addError("允许格式仅填写扩展名，并用逗号、顿号或空格分隔。", "custom-formats");
+  if (errors.length) {
+    showRuleValidation(errors, invalidFieldIds);
     return false;
   }
   customRules = {
-    minWidth: Number(document.querySelector("#custom-min-width").value) || 0,
-    minHeight: Number(document.querySelector("#custom-min-height").value) || 0,
-    maxWidth: Number(document.querySelector("#custom-max-width").value) || 0,
-    maxHeight: Number(document.querySelector("#custom-max-height").value) || 0,
+    minWidth,
+    minHeight,
+    maxWidth,
+    maxHeight,
     ratio: customRatio.value,
     ratioValue,
     ratioTolerance: Number(document.querySelector("#custom-ratio-tolerance").value) || 0,
-    minSize: Number(document.querySelector("#custom-min-size").value) || 0,
-    maxSize: Number(document.querySelector("#custom-max-size").value) || 0,
+    minSize,
+    minSizeUnit,
+    maxSize,
+    maxSizeUnit,
     formats,
     namePrefix: document.querySelector("#custom-name-prefix").value.trim(),
     checkNaming: document.querySelector("#custom-check-naming").checked,
   };
   localStorage.setItem("image-preflight-custom-rules", JSON.stringify(customRules));
-  ruleSaveState.textContent = "已自动保存";
-  ruleSaveState.classList.remove("has-error");
+  showRuleValidation([], []);
   refreshCurrentFiles();
   return true;
 }
@@ -387,3 +436,4 @@ async function copyPath(button) {
 
 issueDetailCopy.addEventListener("click", () => copyPath(issueDetailCopy));
 fillCustomForm();
+saveCustomRules();
