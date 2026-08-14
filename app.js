@@ -334,14 +334,22 @@ function parseFormats(value) {
   return { formats: [...new Set(tokens.filter(token => /^[a-z0-9]+$/i.test(token)).map(token => token.toLowerCase()))], invalid };
 }
 
-function showRuleValidation(errors, fieldIds) {
-  const ruleValidation = document.querySelector("#rule-validation");
+function showRuleValidation(fieldErrors, fieldIds) {
   customForm.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
+  customForm.querySelectorAll(".field-validation").forEach(message => message.remove());
   fieldIds.forEach(id => document.querySelector(`#${id}`)?.setAttribute("aria-invalid", "true"));
-  ruleValidation.hidden = !errors.length;
-  ruleValidation.innerHTML = errors.map(error => `<p>${escapeHtml(error)}</p>`).join("");
-  ruleSaveState.textContent = errors.length ? "配置有误" : "已自动保存";
-  ruleSaveState.classList.toggle("has-error", errors.length > 0);
+  fieldErrors.forEach(({ fieldId, message }) => {
+    const field = document.querySelector(`#${fieldId}`);
+    const label = field?.closest("label");
+    if (!label) return;
+    const validation = document.createElement("small");
+    validation.className = "field-validation";
+    validation.setAttribute("role", "alert");
+    validation.textContent = message;
+    label.append(validation);
+  });
+  ruleSaveState.textContent = fieldErrors.length ? "配置有误" : "已自动保存";
+  ruleSaveState.classList.toggle("has-error", fieldErrors.length > 0);
 }
 
 function saveCustomRules() {
@@ -355,16 +363,19 @@ function saveCustomRules() {
   const maxSizeUnit = document.querySelector("#custom-max-size-unit").value;
   const { formats, invalid: invalidFormats } = parseFormats(document.querySelector("#custom-formats").value);
   const ratioValue = document.querySelector("#custom-ratio-value").value.trim();
-  const errors = [];
+  const fieldErrors = [];
   const invalidFieldIds = [];
-  const addError = (message, ...fieldIds) => { errors.push(message); invalidFieldIds.push(...fieldIds); };
-  if (minWidth && maxWidth && minWidth > maxWidth) addError("最小宽度不能大于最大宽度。", "custom-min-width", "custom-max-width");
-  if (minHeight && maxHeight && minHeight > maxHeight) addError("最小高度不能大于最大高度。", "custom-min-height", "custom-max-height");
-  if (minSize && maxSize && sizeToBytes(minSize, minSizeUnit) > sizeToBytes(maxSize, maxSizeUnit)) addError("最小体积不能大于最大体积。", "custom-min-size", "custom-min-size-unit", "custom-max-size", "custom-max-size-unit");
-  if (customRatio.value === "custom" && !parseRatio(ratioValue)) addError("自定义比例请输入例如 4:3 或 1.33。", "custom-ratio-value");
-  if (invalidFormats.length) addError("允许格式仅填写扩展名，并用逗号、顿号或空格分隔。", "custom-formats");
-  if (errors.length) {
-    showRuleValidation(errors, invalidFieldIds);
+  const addError = (message, fieldId, ...invalidIds) => {
+    fieldErrors.push({ message, fieldId });
+    invalidFieldIds.push(...invalidIds);
+  };
+  if (minWidth && maxWidth && minWidth > maxWidth) addError("最大宽度不能小于最小宽度。", "custom-max-width", "custom-min-width", "custom-max-width");
+  if (minHeight && maxHeight && minHeight > maxHeight) addError("最大高度不能小于最小高度。", "custom-max-height", "custom-min-height", "custom-max-height");
+  if (minSize && maxSize && sizeToBytes(minSize, minSizeUnit) > sizeToBytes(maxSize, maxSizeUnit)) addError("最大体积不能小于最小体积。", "custom-max-size", "custom-min-size", "custom-min-size-unit", "custom-max-size", "custom-max-size-unit");
+  if (customRatio.value === "custom" && ratioValue && !parseRatio(ratioValue)) addError("请输入例如 4:3 或 1.33。", "custom-ratio-value", "custom-ratio-value");
+  if (invalidFormats.length) addError("仅填写扩展名，并用逗号、顿号或空格分隔。", "custom-formats", "custom-formats");
+  if (fieldErrors.length) {
+    showRuleValidation(fieldErrors, invalidFieldIds);
     return false;
   }
   customRules = {
