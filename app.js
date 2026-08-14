@@ -102,7 +102,7 @@ function formatFileSize(bytes) {
 
 function getTargetRatioLabel(config) {
   if (config.ratio === "custom") return config.ratioValue;
-  return ({ 1: "1:1", 1.5: "3:2", 1.7778: "16:9" })[config.ratio] || String(config.targetRatio);
+  return ({ 1: "1:1", 1.3333: "4:3", 1.25: "5:4", 1.5: "3:2", 1.7778: "16:9", 0.8: "4:5", 0.75: "3:4", 0.6667: "2:3", 0.5625: "9:16" })[config.ratio] || String(config.targetRatio);
 }
 
 function isImage(file) { return file.type.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|avif|bmp)$/i.test(file.name); }
