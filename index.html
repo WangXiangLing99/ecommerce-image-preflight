@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="电商商品图上传前检查，快速找出尺寸、比例、格式、体积和命名问题。" />
     <title>图检 - 商品图上传前检查</title>
-    <link rel="stylesheet" href="styles.css?v=20260814-7" />
+    <link rel="stylesheet" href="styles.css?v=20260814-8" />
   </head>
   <body>
     <header class="site-header">
@@ -99,6 +99,11 @@
             <div class="empty-result" id="empty-result">
               <div class="empty-lines" aria-hidden="true"><i></i><i></i><i></i></div>
             </div>
+            <div class="pending-config" id="pending-config" hidden>
+              <p class="pending-config-title">等待规则修正</p>
+              <p>修正左侧红色字段后，将自动检查已添加的图片。</p>
+              <button class="secondary-button" id="config-error-focus" type="button">查看配置错误</button>
+            </div>
             <div class="result-list" id="result-list" hidden></div>
           </section>
           </div>
@@ -137,6 +142,6 @@
       </div>
     </dialog>
 
-    <script src="app.js?v=20260814-3"></script>
+    <script src="app.js?v=20260814-6"></script>
   </body>
 </html>

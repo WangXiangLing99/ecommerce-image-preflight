@@ -1,6 +1,7 @@
 let currentFiles = [];
 let detailItems = new Map();
 let activeResultTab = "";
+let hasRuleConfigurationError = false;
 const filePaths = new WeakMap();
 const defaultCustomRules = {
   minWidth: 0,
@@ -24,6 +25,7 @@ const dropzone = document.querySelector("#dropzone");
 const emptyResult = document.querySelector("#empty-result");
 const resultList = document.querySelector("#result-list");
 const resultCount = document.querySelector("#result-count");
+const pendingConfig = document.querySelector("#pending-config");
 const feedbackModal = document.querySelector("#feedback-modal");
 const issueDetailModal = document.querySelector("#issue-detail-modal");
 const issueDetailFile = document.querySelector("#issue-detail-file");
@@ -280,6 +282,7 @@ function renderResultTabs(groups) {
 
 async function inspect(files) {
   const imageFiles = [...files].filter(isImage);
+  pendingConfig.hidden = true;
   if (!imageFiles.length) {
     workspace.classList.remove("has-results");
     dropTitle.textContent = "拖拽图片或文件夹到这里";
@@ -306,9 +309,30 @@ async function inspect(files) {
   resultList.innerHTML = renderResultTabs({ required, advice, pass: passed });
 }
 
-function acceptFiles(files) { currentFiles = [...files]; inspect(currentFiles); }
+function renderConfigBlockedState() {
+  const imageCount = currentFiles.filter(isImage).length;
+  if (!imageCount) return;
+  detailItems = new Map();
+  workspace.classList.add("has-results");
+  dropTitle.textContent = "继续拖拽或选择图片";
+  resultCount.textContent = `已添加 ${imageCount} 张图片`;
+  emptyResult.hidden = true;
+  resultList.hidden = true;
+  resultList.innerHTML = "";
+  pendingConfig.hidden = false;
+}
 
-function refreshCurrentFiles() { if (currentFiles.length) inspect(currentFiles); }
+function acceptFiles(files) {
+  currentFiles = [...files];
+  if (hasRuleConfigurationError) renderConfigBlockedState();
+  else inspect(currentFiles);
+}
+
+function refreshCurrentFiles() {
+  if (!currentFiles.length) return;
+  if (hasRuleConfigurationError) renderConfigBlockedState();
+  else inspect(currentFiles);
+}
 
 function fillCustomForm() {
   document.querySelector("#custom-min-width").value = customRules.minWidth || "";
@@ -322,7 +346,7 @@ function fillCustomForm() {
   document.querySelector("#custom-min-size-unit").value = customRules.minSizeUnit;
   document.querySelector("#custom-max-size").value = customRules.maxSize || "";
   document.querySelector("#custom-max-size-unit").value = customRules.maxSizeUnit;
-  document.querySelector("#custom-formats").value = customRules.formats.map(format => format.toUpperCase()).join(", ");
+  document.querySelector("#custom-formats").value = customRules.formats.join(";");
   document.querySelector("#custom-name-prefix").value = customRules.namePrefix;
   document.querySelector("#custom-check-naming").checked = customRules.checkNaming;
   customRatioValueWrap.hidden = customRules.ratio !== "custom";
@@ -336,12 +360,14 @@ function parseFormats(value) {
 
 function showRuleValidation(fieldErrors, fieldIds) {
   customForm.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
+  customForm.querySelectorAll("[data-error-focus]").forEach(field => field.removeAttribute("data-error-focus"));
   customForm.querySelectorAll(".field-validation").forEach(message => message.remove());
   fieldIds.forEach(id => document.querySelector(`#${id}`)?.setAttribute("aria-invalid", "true"));
   fieldErrors.forEach(({ fieldId, message }) => {
     const field = document.querySelector(`#${fieldId}`);
     const label = field?.closest("label");
     if (!label) return;
+    field.setAttribute("data-error-focus", "true");
     const validation = document.createElement("small");
     validation.className = "field-validation";
     validation.setAttribute("role", "alert");
@@ -375,7 +401,9 @@ function saveCustomRules() {
   if (customRatio.value === "custom" && ratioValue && !parseRatio(ratioValue)) addError("请输入例如 4:3 或 1.33。", "custom-ratio-value", "custom-ratio-value");
   if (invalidFormats.length) addError("仅填写扩展名，并用分号分隔。", "custom-formats", "custom-formats");
   if (fieldErrors.length) {
+    hasRuleConfigurationError = true;
     showRuleValidation(fieldErrors, invalidFieldIds);
+    renderConfigBlockedState();
     return false;
   }
   customRules = {
@@ -395,6 +423,7 @@ function saveCustomRules() {
     checkNaming: document.querySelector("#custom-check-naming").checked,
   };
   localStorage.setItem("image-preflight-custom-rules", JSON.stringify(customRules));
+  hasRuleConfigurationError = false;
   showRuleValidation([], []);
   refreshCurrentFiles();
   return true;
@@ -407,6 +436,12 @@ customRatio.addEventListener("change", () => {
 customForm.addEventListener("submit", event => event.preventDefault());
 customForm.addEventListener("input", saveCustomRules);
 customForm.addEventListener("change", saveCustomRules);
+document.querySelector("#config-error-focus").addEventListener("click", () => {
+  const firstInvalid = customForm.querySelector("[data-error-focus]") || customForm.querySelector("[aria-invalid=\"true\"]");
+  if (!firstInvalid) return;
+  firstInvalid.closest("label")?.scrollIntoView({ block: "center" });
+  firstInvalid.focus({ preventScroll: true });
+});
 document.querySelector("#folder-button").addEventListener("click", event => { event.stopPropagation(); chooseFolder(); });
 document.querySelector("#file-button").addEventListener("click", event => { event.stopPropagation(); fileInput.click(); });
 fileInput.addEventListener("change", event => acceptFiles(event.target.files));
