@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="电商商品图上传前检查，快速找出尺寸、比例、格式、体积和命名问题。" />
     <title>图检 - 商品图上传前检查</title>
-    <link rel="stylesheet" href="styles.css?v=20260814-6" />
+    <link rel="stylesheet" href="styles.css?v=20260814-7" />
   </head>
   <body>
     <header class="site-header">
@@ -49,7 +49,7 @@
                 </select>
               </label>
               <label id="custom-ratio-value-wrap" hidden>自定义比例<input id="custom-ratio-value" type="text" inputmode="decimal" placeholder="不限" /></label>
-              <label>比例容差<span class="input-with-suffix"><input id="custom-ratio-tolerance" type="number" min="0" max="30" step="0.5" placeholder="0" inputmode="decimal" /><span class="input-suffix">%</span></span></label>
+              <label>比例容差<span class="input-with-suffix"><input id="custom-ratio-tolerance" type="number" min="0" max="30" step="0.5" placeholder="0" inputmode="decimal" /><span class="input-suffix">%</span></span><small class="field-help">设置目标比例后生效；0% 为严格匹配，数值越大允许偏差越大。</small></label>
               <label>最小体积
                 <span class="unit-input"><input id="custom-min-size" type="number" min="0" step="0.1" placeholder="不限" inputmode="decimal" /><select id="custom-min-size-unit" aria-label="最小体积单位"><option value="KB">KB</option><option value="MB">MB</option><option value="GB">GB</option></select></span>
               </label>
