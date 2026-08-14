@@ -27,6 +27,7 @@ const issueDetailModal = document.querySelector("#issue-detail-modal");
 const issueDetailFile = document.querySelector("#issue-detail-file");
 const issueDetailList = document.querySelector("#issue-detail-list");
 const issueDetailCopy = document.querySelector("#issue-detail-copy");
+const issueDetailCount = document.querySelector("#issue-detail-count");
 const workspace = document.querySelector(".workspace");
 const dropTitle = document.querySelector("#drop-title");
 const customRatio = document.querySelector("#custom-ratio");
@@ -214,7 +215,10 @@ function openIssueDetails(item) {
   issueDetailFile.textContent = filePath;
   issueDetailCopy.dataset.copy = filePath;
   issueDetailCopy.textContent = "复制路径";
-  issueDetailList.innerHTML = item.details.map(detail => `<div class="issue-detail-row ${detail.level}"><div class="issue-detail-rule">${escapeHtml(detail.rule)}</div><div class="issue-detail-values"><span>要求：${escapeHtml(detail.expected)}</span><span>实际：${escapeHtml(detail.actual)}</span></div></div>`).join("");
+  const hasReadError = item.issues.length > 0;
+  issueDetailCount.textContent = hasReadError ? `${item.details.length} 项无法检查` : `${item.details.length} 项规则不通过`;
+  issueDetailCount.classList.toggle("required", hasReadError);
+  issueDetailList.innerHTML = item.details.map(detail => `<div class="issue-detail-row ${detail.level}"><div class="issue-detail-row-heading"><div class="issue-detail-rule">${escapeHtml(detail.rule)}</div><span class="issue-detail-status">${detail.level === "required" ? "无法检查" : "不通过"}</span></div><div class="issue-detail-values"><span>要求 <b>${escapeHtml(detail.expected)}</b></span><span>实际 <b>${escapeHtml(detail.actual)}</b></span></div></div>`).join("");
   openModal(issueDetailModal);
 }
 
