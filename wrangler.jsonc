@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ecommerce-image-preflight",
+  "compatibility_date": "2026-08-14",
+  "pages_build_output_dir": ".",
+  "d1_databases": [
+    {
+      "binding": "FEEDBACK_DB",
+      "database_name": "ecommerce-image-preflight-feedback",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
