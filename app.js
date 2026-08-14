@@ -27,6 +27,11 @@ const resultList = document.querySelector("#result-list");
 const resultCount = document.querySelector("#result-count");
 const pendingConfig = document.querySelector("#pending-config");
 const feedbackModal = document.querySelector("#feedback-modal");
+const feedbackTrigger = document.querySelector("#feedback-trigger");
+const feedbackForm = document.querySelector("#feedback-form");
+const feedbackMessage = document.querySelector("#feedback-message");
+const feedbackStatus = document.querySelector("#feedback-status");
+const feedbackSubmit = document.querySelector("#feedback-submit");
 const issueDetailModal = document.querySelector("#issue-detail-modal");
 const issueDetailFile = document.querySelector("#issue-detail-file");
 const issueDetailList = document.querySelector("#issue-detail-list");
@@ -41,6 +46,25 @@ const ruleSaveState = document.querySelector("#rule-save-state");
 
 function openModal(modal) { if (!modal.open) modal.showModal(); }
 function escapeHtml(value) { return value.replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" })[char]); }
+
+function getAnonymousVisitorId() {
+  const storageKey = "image-preflight-visitor-id";
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (stored) return stored;
+    const visitorId = globalThis.crypto?.randomUUID?.() || `visitor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    localStorage.setItem(storageKey, visitorId);
+    return visitorId;
+  } catch {
+    return `visitor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+}
+
+function setFeedbackStatus(message, tone = "success") {
+  feedbackStatus.textContent = message;
+  feedbackStatus.classList.toggle("is-error", tone === "error");
+  feedbackStatus.hidden = false;
+}
 
 function loadCustomRules() {
   try {
@@ -479,16 +503,40 @@ dropzone.addEventListener("dragleave", event => {
 });
 dropzone.addEventListener("drop", handleDrop);
 ["dragover", "drop"].forEach(name => document.addEventListener(name, event => event.preventDefault()));
-document.querySelector("#feedback-trigger").addEventListener("click", () => openModal(feedbackModal));
+feedbackTrigger.addEventListener("click", () => {
+  feedbackStatus.hidden = true;
+  feedbackStatus.classList.remove("is-error");
+  openModal(feedbackModal);
+});
 document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => document.querySelector(`#${button.dataset.close}`).close()));
-document.querySelector("#feedback-form").addEventListener("submit", event => {
+feedbackForm.addEventListener("submit", async event => {
   event.preventDefault();
   const scene = document.querySelector("#feedback-scene").value;
-  const message = document.querySelector("#feedback-message").value.trim() || "我愿意参与内测，请联系我。";
-  const subject = encodeURIComponent("图检内测反馈 - " + scene);
-  const body = encodeURIComponent(`使用场景：${scene}\n\n希望解决的问题：\n${message}\n\n我同意后续联系我参与内测。`);
-  window.location.href = `mailto:1076982049@qq.com?subject=${subject}&body=${body}`;
-  feedbackModal.close();
+  const message = feedbackMessage.value.trim();
+  if (!message) {
+    setFeedbackStatus("请补充你希望解决的问题。", "error");
+    feedbackMessage.focus();
+    return;
+  }
+  feedbackSubmit.disabled = true;
+  feedbackSubmit.textContent = "提交中…";
+  feedbackStatus.hidden = true;
+  try {
+    const response = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scene, message, visitorId: getAnonymousVisitorId() }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error("Feedback request failed");
+    feedbackForm.reset();
+    setFeedbackStatus("已提交，感谢你的反馈。", "success");
+  } catch {
+    setFeedbackStatus("提交失败，请稍后重试。", "error");
+  } finally {
+    feedbackSubmit.disabled = false;
+    feedbackSubmit.textContent = "提交反馈";
+  }
 });
 resultList.addEventListener("click", async event => {
   const tabButton = event.target.closest("[data-result-tab]");

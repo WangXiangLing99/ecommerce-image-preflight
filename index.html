@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="电商商品图上传前检查，快速找出尺寸、比例、格式、体积和命名问题。" />
     <title>图检 - 商品图上传前检查</title>
-    <link rel="stylesheet" href="styles.css?v=20260814-10" />
+    <link rel="stylesheet" href="styles.css?v=20260814-11" />
   </head>
   <body>
     <header class="site-header">
@@ -128,9 +128,10 @@
           </select>
         </label>
         <label>最希望检查或自动处理的问题
-          <textarea id="feedback-message" rows="4" placeholder="例如：图片尺寸总是不对、主图漏放、文件命名很乱……"></textarea>
+          <textarea id="feedback-message" rows="4" maxlength="1200" required placeholder="例如：图片尺寸总是不对、主图漏放、文件命名很乱……"></textarea>
         </label>
-        <div class="modal-actions"><button class="secondary-button" data-close="feedback-modal" type="button">暂不反馈</button><button class="primary-button" type="submit">打开邮件反馈</button></div>
+        <p class="feedback-status" id="feedback-status" role="status" hidden></p>
+        <div class="modal-actions"><button class="secondary-button" data-close="feedback-modal" type="button">暂不反馈</button><button class="primary-button" id="feedback-submit" type="submit">提交反馈</button></div>
       </form>
     </dialog>
 
@@ -142,6 +143,6 @@
       </div>
     </dialog>
 
-    <script src="app.js?v=20260814-8"></script>
+    <script src="app.js?v=20260814-9"></script>
   </body>
 </html>
