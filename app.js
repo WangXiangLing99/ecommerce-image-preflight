@@ -3,18 +3,18 @@ let detailItems = new Map();
 let activeResultTab = "";
 const filePaths = new WeakMap();
 const defaultCustomRules = {
-  minWidth: 800,
-  minHeight: 800,
+  minWidth: 0,
+  minHeight: 0,
   maxWidth: 0,
   maxHeight: 0,
   ratio: "any",
   ratioValue: "",
-  ratioTolerance: 6,
+  ratioTolerance: 0,
   minSize: 0,
   minSizeUnit: "KB",
-  maxSize: 5,
+  maxSize: 0,
   maxSizeUnit: "MB",
-  formats: ["jpg", "jpeg", "png", "webp"],
+  formats: [],
   namePrefix: "",
   checkNaming: false,
 };
@@ -43,8 +43,31 @@ function escapeHtml(value) { return value.replace(/[&<>'"]/g, char => ({ "&": "&
 function loadCustomRules() {
   try {
     const stored = JSON.parse(localStorage.getItem("image-preflight-custom-rules"));
+    if (isPreviousDefaultRules(stored)) {
+      localStorage.removeItem("image-preflight-custom-rules");
+      return { ...defaultCustomRules };
+    }
     return stored ? { ...defaultCustomRules, ...stored } : { ...defaultCustomRules };
   } catch { return { ...defaultCustomRules }; }
+}
+
+function isPreviousDefaultRules(rules) {
+  return Boolean(rules)
+    && rules.minWidth === 800
+    && rules.minHeight === 800
+    && Number(rules.maxWidth) === 0
+    && Number(rules.maxHeight) === 0
+    && rules.ratio === "any"
+    && !rules.ratioValue
+    && rules.ratioTolerance === 6
+    && Number(rules.minSize) === 0
+    && Number(rules.maxSize) === 5
+    && (!rules.minSizeUnit || rules.minSizeUnit === "KB")
+    && (!rules.maxSizeUnit || rules.maxSizeUnit === "MB")
+    && Array.isArray(rules.formats)
+    && rules.formats.join(",") === "jpg,jpeg,png,webp"
+    && !rules.namePrefix
+    && !rules.checkNaming;
 }
 
 function parseRatio(value) {
@@ -288,16 +311,16 @@ function acceptFiles(files) { currentFiles = [...files]; inspect(currentFiles); 
 function refreshCurrentFiles() { if (currentFiles.length) inspect(currentFiles); }
 
 function fillCustomForm() {
-  document.querySelector("#custom-min-width").value = customRules.minWidth;
-  document.querySelector("#custom-min-height").value = customRules.minHeight;
+  document.querySelector("#custom-min-width").value = customRules.minWidth || "";
+  document.querySelector("#custom-min-height").value = customRules.minHeight || "";
   document.querySelector("#custom-max-width").value = customRules.maxWidth || "";
   document.querySelector("#custom-max-height").value = customRules.maxHeight || "";
   customRatio.value = customRules.ratio;
   document.querySelector("#custom-ratio-value").value = customRules.ratioValue;
-  document.querySelector("#custom-ratio-tolerance").value = customRules.ratioTolerance;
+  document.querySelector("#custom-ratio-tolerance").value = customRules.ratioTolerance || "";
   document.querySelector("#custom-min-size").value = customRules.minSize || "";
   document.querySelector("#custom-min-size-unit").value = customRules.minSizeUnit;
-  document.querySelector("#custom-max-size").value = customRules.maxSize;
+  document.querySelector("#custom-max-size").value = customRules.maxSize || "";
   document.querySelector("#custom-max-size-unit").value = customRules.maxSizeUnit;
   document.querySelector("#custom-formats").value = customRules.formats.map(format => format.toUpperCase()).join(", ");
   document.querySelector("#custom-name-prefix").value = customRules.namePrefix;

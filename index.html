@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="电商商品图上传前检查，快速找出尺寸、比例、格式、体积和命名问题。" />
     <title>图检 - 商品图上传前检查</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=20260814" />
   </head>
   <body>
     <header class="site-header">
@@ -26,8 +26,8 @@
 
             <div class="rule-section">
               <p class="rule-section-title">图片尺寸</p>
-              <label>最小宽度<input id="custom-min-width" type="number" min="0" step="1" value="800" inputmode="numeric" /><span class="input-suffix">px</span></label>
-              <label>最小高度<input id="custom-min-height" type="number" min="0" step="1" value="800" inputmode="numeric" /><span class="input-suffix">px</span></label>
+              <label>最小宽度<input id="custom-min-width" type="number" min="0" step="1" placeholder="不限" inputmode="numeric" /><span class="input-suffix">px</span></label>
+              <label>最小高度<input id="custom-min-height" type="number" min="0" step="1" placeholder="不限" inputmode="numeric" /><span class="input-suffix">px</span></label>
               <label>最大宽度<input id="custom-max-width" type="number" min="0" step="1" placeholder="不限" inputmode="numeric" /><span class="input-suffix">px</span></label>
               <label>最大高度<input id="custom-max-height" type="number" min="0" step="1" placeholder="不限" inputmode="numeric" /><span class="input-suffix">px</span></label>
             </div>
@@ -44,18 +44,18 @@
                 </select>
               </label>
               <label id="custom-ratio-value-wrap" hidden>自定义比例<input id="custom-ratio-value" type="text" inputmode="decimal" placeholder="4:3" /></label>
-              <label>比例容差<input id="custom-ratio-tolerance" type="number" min="0" max="30" step="0.5" value="6" inputmode="decimal" /><span class="input-suffix">%</span></label>
+              <label>比例容差<input id="custom-ratio-tolerance" type="number" min="0" max="30" step="0.5" placeholder="0" inputmode="decimal" /><span class="input-suffix">%</span></label>
               <label>最小体积
                 <span class="unit-input"><input id="custom-min-size" type="number" min="0" step="0.1" placeholder="不限" inputmode="decimal" /><select id="custom-min-size-unit" aria-label="最小体积单位"><option value="KB">KB</option><option value="MB">MB</option><option value="GB">GB</option></select></span>
               </label>
               <label>最大体积
-                <span class="unit-input"><input id="custom-max-size" type="number" min="0" step="0.1" value="5" inputmode="decimal" /><select id="custom-max-size-unit" aria-label="最大体积单位"><option value="KB">KB</option><option value="MB" selected>MB</option><option value="GB">GB</option></select></span>
+                <span class="unit-input"><input id="custom-max-size" type="number" min="0" step="0.1" placeholder="不限" inputmode="decimal" /><select id="custom-max-size-unit" aria-label="最大体积单位"><option value="KB">KB</option><option value="MB" selected>MB</option><option value="GB">GB</option></select></span>
               </label>
             </div>
 
             <div class="rule-section">
               <p class="rule-section-title">格式与命名</p>
-              <label class="format-rule">允许格式<input id="custom-formats" type="text" value="JPG, PNG, WEBP" placeholder="例如：JPG、PNG、WEBP" /><small>支持逗号、顿号或空格分隔；不区分大小写，留空则不限制。</small></label>
+              <label class="format-rule">允许格式<input id="custom-formats" type="text" placeholder="例如：JPG、PNG、WEBP" /><small>支持逗号、顿号或空格分隔；不区分大小写，留空则不限制。</small></label>
               <label>文件名前缀<input id="custom-name-prefix" type="text" placeholder="可留空" autocomplete="off" /></label>
               <label class="toggle-rule"><input id="custom-check-naming" type="checkbox" /><span class="toggle-control" aria-hidden="true"></span><span>检查空格、特殊符号和重名</span></label>
             </div>
