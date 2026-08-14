@@ -253,6 +253,7 @@ function itemHtml(item, level) {
 function openIssueDetails(item) {
   const filePath = getFilePath(item.file) || item.file.name;
   issueDetailFile.textContent = filePath;
+  issueDetailFile.title = filePath;
   issueDetailCopy.dataset.copy = filePath;
   issueDetailCopy.textContent = "复制路径";
   const hasReadError = item.issues.length > 0;
