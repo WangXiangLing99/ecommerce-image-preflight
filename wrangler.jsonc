@@ -7,6 +7,7 @@
     {
       "binding": "FEEDBACK_DB",
       "database_name": "ecommerce-image-preflight-feedback",
+      "database_id": "3c7241e3-c55e-4362-9905-3374e9fbd80e",
       "migrations_dir": "migrations"
     }
   ]
