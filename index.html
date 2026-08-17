@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="电商商品图上传前检查，快速找出尺寸、比例、格式、体积和命名问题。" />
     <title>图检 - 商品图上传前检查</title>
-    <link rel="stylesheet" href="styles.css?v=20260814-13" />
+    <link rel="stylesheet" href="styles.css?v=20260817-01" />
   </head>
   <body>
     <header class="site-header">
@@ -95,7 +95,11 @@
               <span class="result-count" id="result-count">等待导入</span>
             </div>
             <div class="empty-result" id="empty-result">
-              <div class="empty-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="empty-result-content">
+                <span class="empty-result-icon" aria-hidden="true"></span>
+                <p class="empty-result-title">尚未导入图片</p>
+                <p class="empty-result-copy">导入图片后，在这里查看检查结果</p>
+              </div>
             </div>
             <div class="pending-config" id="pending-config" hidden>
               <p class="pending-config-title">等待规则修正</p>
