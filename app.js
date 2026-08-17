@@ -289,6 +289,7 @@ function openIssueDetails(item) {
   issueDetailFile.textContent = filePath;
   issueDetailFile.title = filePath;
   issueDetailCopy.dataset.copy = filePath;
+  issueDetailCopy.classList.remove("is-copied");
   issueDetailCopy.textContent = "复制路径";
   const hasReadError = item.issues.length > 0;
   issueDetailCount.textContent = hasReadError ? `${item.details.length} 项无法检查` : `${item.details.length} 项规则不通过`;
@@ -584,9 +585,14 @@ async function copyPath(button) {
   const value = button.dataset.copy;
   try {
     await navigator.clipboard.writeText(value);
+    button.classList.add("is-copied");
     button.textContent = "已复制";
-    window.setTimeout(() => { button.textContent = "复制路径"; }, 1400);
+    window.setTimeout(() => {
+      button.classList.remove("is-copied");
+      button.textContent = "复制路径";
+    }, 1400);
   } catch {
+    button.classList.remove("is-copied");
     button.textContent = "复制失败";
     window.setTimeout(() => { button.textContent = "复制路径"; }, 1400);
   }
