@@ -3,6 +3,7 @@ let detailItems = new Map();
 let activeResultTab = "";
 let hasRuleConfigurationError = false;
 let isFeedbackSubmitting = false;
+let inspectionRunId = 0;
 const filePaths = new WeakMap();
 const defaultCustomRules = {
   minWidth: 0,
@@ -21,12 +22,12 @@ const defaultCustomRules = {
   checkNaming: false,
 };
 let customRules = loadCustomRules();
-const fileInput = document.querySelector("#file-input");
 const dropzone = document.querySelector("#dropzone");
 const emptyResult = document.querySelector("#empty-result");
 const resultList = document.querySelector("#result-list");
 const resultCount = document.querySelector("#result-count");
 const pendingConfig = document.querySelector("#pending-config");
+const clearResults = document.querySelector("#clear-results");
 const feedbackModal = document.querySelector("#feedback-modal");
 const feedbackSuccessModal = document.querySelector("#feedback-success-modal");
 const feedbackTrigger = document.querySelector("#feedback-trigger");
@@ -40,6 +41,11 @@ const issueDetailFile = document.querySelector("#issue-detail-file");
 const issueDetailList = document.querySelector("#issue-detail-list");
 const issueDetailCopy = document.querySelector("#issue-detail-copy");
 const issueDetailCount = document.querySelector("#issue-detail-count");
+const duplicateFilesModal = document.querySelector("#duplicate-files-modal");
+const duplicateFilesSummary = document.querySelector("#duplicate-files-summary");
+const duplicateFilesList = document.querySelector("#duplicate-files-list");
+const folderOnlyModal = document.querySelector("#folder-only-modal");
+const folderOnlyList = document.querySelector("#folder-only-list");
 const workspace = document.querySelector(".workspace");
 const dropTitle = document.querySelector("#drop-title");
 const customRatio = document.querySelector("#custom-ratio");
@@ -143,6 +149,7 @@ function getTargetRatioLabel(config) {
 
 function isImage(file) { return file.type.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|avif|bmp)$/i.test(file.name); }
 function getFilePath(file) { return filePaths.get(file) || file.webkitRelativePath || ""; }
+function hasRelativePath(file) { return /[\\/]/.test(getFilePath(file)); }
 
 async function readFolder(handle, path = handle.name) {
   const files = [];
@@ -205,13 +212,39 @@ async function readDroppedEntry(entry, path = entry.name) {
 
 async function getDroppedFiles(dataTransfer) {
   const items = dataTransfer.items ? [...dataTransfer.items] : [];
+  // Chromium's modern drag-and-drop handles preserve directory structure more reliably.
+  const handlePromises = items
+    .filter(item => typeof item.getAsFileSystemHandle === "function")
+    .map(item => item.getAsFileSystemHandle());
+  if (handlePromises.length) {
+    const handles = (await Promise.all(handlePromises)).filter(Boolean);
+    if (handles.length) {
+      const files = [];
+      for (const handle of handles) {
+        if (handle.kind === "directory") files.push(...await readFolder(handle));
+        else if (handle.kind === "file") {
+          const file = await handle.getFile();
+          filePaths.set(file, handle.name);
+          files.push(file);
+        }
+      }
+      return files;
+    }
+  }
+
   const entries = items
     .map(item => item.webkitGetAsEntry?.())
     .filter(Boolean);
   if (entries.length) {
     const files = [];
-    for (const entry of entries) files.push(...await readDroppedEntry(entry));
-    return files;
+    for (const entry of entries) {
+      try {
+        files.push(...await readDroppedEntry(entry));
+      } catch (error) {
+        console.warn("Unable to read dropped item.", error);
+      }
+    }
+    if (files.length) return files;
   }
   return [...dataTransfer.files];
 }
@@ -220,12 +253,13 @@ async function handleDrop(event) {
   event.preventDefault();
   event.stopPropagation();
   dropzone.classList.remove("is-dragging");
-  dropTitle.textContent = "正在读取拖入内容…";
+  dropTitle.textContent = "正在读取拖入的文件夹…";
   try {
     const files = await getDroppedFiles(event.dataTransfer);
     acceptFiles(files);
-  } catch {
-    dropTitle.textContent = "无法读取拖入内容";
+  } catch (error) {
+    console.error("Unable to read dropped folder.", error);
+    dropTitle.textContent = "读取失败，请重新拖入或选择文件夹";
   }
 }
 
@@ -284,6 +318,27 @@ function itemHtml(item, level) {
   return `<div class="result-item"><div><div class="result-file" title="${escapeHtml(copyValue)}">${escapeHtml(item.file.name)}</div>${pathMarkup}${detailMarkup}</div><div class="result-actions">${copyMarkup}${detailButton}</div></div>`;
 }
 
+function getFileIdentity(file) {
+  return getFilePath(file).replace(/\\/g, "/").toLowerCase();
+}
+
+function showDuplicateFiles(files) {
+  const uniqueNames = [...new Map(files.map(file => [getFilePath(file) || file.name, file])).values()];
+  duplicateFilesSummary.textContent = `共 ${uniqueNames.length} 张图片未重复添加。`;
+  duplicateFilesList.innerHTML = uniqueNames
+    .map(file => `<div class="duplicate-file-name" title="${escapeHtml(getFilePath(file) || file.name)}">${escapeHtml(getFilePath(file) || file.name)}</div>`)
+    .join("");
+  openModal(duplicateFilesModal);
+}
+
+function showFolderOnlyFiles(files) {
+  const uniqueFiles = [...new Map(files.map(file => [file.name.toLowerCase(), file])).values()];
+  folderOnlyList.innerHTML = uniqueFiles
+    .map(file => `<div class="folder-only-file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>`)
+    .join("");
+  openModal(folderOnlyModal);
+}
+
 function openIssueDetails(item) {
   const filePath = getFilePath(item.file) || item.file.name;
   issueDetailFile.textContent = filePath;
@@ -317,11 +372,13 @@ function renderResultTabs(groups) {
 }
 
 async function inspect(files) {
+  const runId = ++inspectionRunId;
   const imageFiles = [...files].filter(isImage);
   pendingConfig.hidden = true;
+  clearResults.hidden = !imageFiles.length;
   if (!imageFiles.length) {
     workspace.classList.remove("has-results");
-    dropTitle.textContent = "拖拽图片或文件夹到这里";
+    dropTitle.textContent = "拖拽文件夹到这里";
     resultCount.textContent = "未找到可读取的图片";
     emptyResult.hidden = false;
     resultList.hidden = true;
@@ -332,6 +389,7 @@ async function inspect(files) {
   imageFiles.forEach(file => nameCounts.set(file.name.toLowerCase(), (nameCounts.get(file.name.toLowerCase()) || 0) + 1));
   const duplicateNames = new Set([...nameCounts].filter(([, count]) => count > 1).map(([name]) => name));
   const inspected = await Promise.all(imageFiles.map(async file => ({ file, ...(classify(file, await loadImageDimensions(file), duplicateNames)) })));
+  if (runId !== inspectionRunId) return;
   inspected.forEach((item, index) => { item.id = String(index); });
   detailItems = new Map(inspected.map(item => [item.id, item]));
   const required = inspected.filter(item => item.issues.length);
@@ -340,7 +398,7 @@ async function inspect(files) {
   activeResultTab = advice.length ? "advice" : required.length ? "required" : "pass";
   emptyResult.hidden = true;
   workspace.classList.add("has-results");
-  dropTitle.textContent = "继续拖拽或选择图片";
+  dropTitle.textContent = "继续拖拽或选择文件夹";
   resultList.hidden = false;
   resultList.innerHTML = renderResultTabs({ required, advice, pass: passed });
 }
@@ -350,18 +408,53 @@ function renderConfigBlockedState() {
   if (!imageCount) return;
   detailItems = new Map();
   workspace.classList.add("has-results");
-  dropTitle.textContent = "继续拖拽或选择图片";
+  dropTitle.textContent = "继续拖拽或选择文件夹";
   resultCount.textContent = `已添加 ${imageCount} 张图片`;
   emptyResult.hidden = true;
   resultList.hidden = true;
   resultList.innerHTML = "";
   pendingConfig.hidden = false;
+  clearResults.hidden = false;
 }
 
 function acceptFiles(files) {
-  currentFiles = [...files];
+  const allImages = [...files].filter(isImage);
+  const incomingImages = allImages.filter(hasRelativePath);
+  const unlocatedImages = allImages.filter(file => !hasRelativePath(file));
+  const existingIdentities = new Set(currentFiles.map(getFileIdentity));
+  const addedFiles = [];
+  const duplicateFiles = [];
+
+  incomingImages.forEach(file => {
+    const identity = getFileIdentity(file);
+    if (existingIdentities.has(identity)) {
+      duplicateFiles.push(file);
+      return;
+    }
+    existingIdentities.add(identity);
+    addedFiles.push(file);
+  });
+
+  if (addedFiles.length) currentFiles = [...currentFiles, ...addedFiles];
   if (hasRuleConfigurationError) renderConfigBlockedState();
   else inspect(currentFiles);
+  if (duplicateFiles.length) showDuplicateFiles(duplicateFiles);
+  if (unlocatedImages.length) showFolderOnlyFiles(unlocatedImages);
+}
+
+function clearCurrentFiles() {
+  inspectionRunId += 1;
+  currentFiles = [];
+  detailItems = new Map();
+  activeResultTab = "";
+  workspace.classList.remove("has-results");
+  dropTitle.textContent = "拖拽文件夹到这里";
+  resultCount.textContent = "等待导入";
+  emptyResult.hidden = false;
+  pendingConfig.hidden = true;
+  resultList.hidden = true;
+  resultList.innerHTML = "";
+  clearResults.hidden = true;
 }
 
 function refreshCurrentFiles() {
@@ -502,8 +595,7 @@ document.querySelector("#config-error-focus").addEventListener("click", () => {
   firstInvalid.focus({ preventScroll: true });
 });
 document.querySelector("#folder-button").addEventListener("click", event => { event.stopPropagation(); chooseFolder(); });
-document.querySelector("#file-button").addEventListener("click", event => { event.stopPropagation(); fileInput.click(); });
-fileInput.addEventListener("change", event => acceptFiles(event.target.files));
+clearResults.addEventListener("click", clearCurrentFiles);
 ["dragenter", "dragover"].forEach(name => dropzone.addEventListener(name, event => {
   event.preventDefault();
   event.stopPropagation();

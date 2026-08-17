@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="电商商品图上传前检查，快速找出尺寸、比例、格式、体积和命名问题。" />
     <title>图检 - 商品图上传前检查</title>
-    <link rel="stylesheet" href="styles.css?v=20260817-02" />
+    <link rel="stylesheet" href="styles.css?v=20260817-03" />
   </head>
   <body>
     <header class="site-header">
@@ -77,21 +77,22 @@
         <div class="workspace-body">
           <div class="checker-grid">
           <section class="import-panel" aria-label="导入图片">
-            <input id="file-input" type="file" accept="image/*" multiple hidden />
             <div class="dropzone" id="dropzone" aria-label="图片拖放区域">
               <div class="drop-graphic" aria-hidden="true"><span></span><span></span><span></span></div>
-              <h3 id="drop-title">拖拽图片或文件夹到这里</h3>
-              <p class="drop-hint">支持多张图片和多层文件夹，也可点击选择</p>
+              <h3 id="drop-title">拖拽文件夹到这里</h3>
+              <p class="drop-hint">支持多层文件夹，结果会保留相对路径，方便定位原图</p>
               <div class="drop-actions">
                 <button class="primary-button" id="folder-button" type="button">选择文件夹</button>
-                <button class="secondary-button" id="file-button" type="button">选择图片</button>
               </div>
             </div>
           </section>
 
           <section class="result-panel" aria-live="polite" aria-label="检查结果">
             <div class="result-heading">
-              <span class="result-label">检查结果</span>
+              <div class="result-title-row">
+                <span class="result-label">检查结果</span>
+                <button class="clear-results-button" id="clear-results" type="button" hidden>清空</button>
+              </div>
               <span class="result-count" id="result-count">等待导入</span>
             </div>
             <div class="empty-result" id="empty-result">
@@ -144,6 +145,24 @@
       <div class="feedback-success-actions"><button class="primary-button" data-close="feedback-success-modal" type="button">知道了</button></div>
     </dialog>
 
+    <dialog class="modal duplicate-files-modal" id="duplicate-files-modal" aria-labelledby="duplicate-files-title">
+      <div class="modal-header"><h2 id="duplicate-files-title">以下图片已存在</h2><button class="icon-button" data-close="duplicate-files-modal" type="button" aria-label="关闭">×</button></div>
+      <div class="duplicate-files-body">
+        <p id="duplicate-files-summary"></p>
+        <div class="duplicate-files-list" id="duplicate-files-list"></div>
+      </div>
+      <div class="duplicate-files-actions"><button class="primary-button" data-close="duplicate-files-modal" type="button">知道了</button></div>
+    </dialog>
+
+    <dialog class="modal folder-only-modal" id="folder-only-modal" aria-labelledby="folder-only-title">
+      <div class="modal-header"><h2 id="folder-only-title">请使用文件夹导入</h2><button class="icon-button" data-close="folder-only-modal" type="button" aria-label="关闭">×</button></div>
+      <div class="folder-only-body">
+        <p>为了让每张图片都能显示相对路径并定位原图，单独图片不会加入检查结果。</p>
+        <div class="folder-only-list" id="folder-only-list"></div>
+      </div>
+      <div class="folder-only-actions"><button class="primary-button" data-close="folder-only-modal" type="button">知道了</button></div>
+    </dialog>
+
     <dialog class="modal issue-detail-modal" id="issue-detail-modal" aria-labelledby="issue-detail-title">
       <div class="modal-header"><div class="issue-detail-heading"><h2 id="issue-detail-title">检查详情</h2><span class="issue-detail-count" id="issue-detail-count"></span></div><button class="icon-button" data-close="issue-detail-modal" type="button" aria-label="关闭">×</button></div>
       <div class="issue-detail-body">
@@ -152,6 +171,6 @@
       </div>
     </dialog>
 
-    <script src="app.js?v=20260817-01"></script>
+    <script src="app.js?v=20260817-05"></script>
   </body>
 </html>
